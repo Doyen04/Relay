@@ -1,0 +1,52 @@
+﻿export type Role = "Top head" | "Department head" | "Member" | "Administrator"
+
+export type Person = {
+  id: string
+  name: string
+  department: string
+  role: Role
+  notifications: boolean
+  online: boolean
+}
+
+export type Receipt = {
+  id: string
+  delivered?: number
+  read?: number
+}
+
+export type MessageAttachment = {
+  id: string
+  name: string
+  size: number
+  type: string
+  content?: string
+}
+
+export type Message = {
+  id: string
+  from: string
+  to: Receipt[]
+  body: string
+  time: number
+  files: MessageAttachment[]
+  forwarded?: { from: string; body: string }
+}
+
+export type Department = {
+  name: string
+  parent: string
+}
+
+export type Thread = {
+  key: string
+  ids: string[]
+  messages: Message[]
+  unread: number
+}
+
+export type MessageStatus = {
+  icon: "check" | "checks"
+  read: boolean
+  label: string
+}
