@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/components/AppStateProvider";
 import type { AvatarTone } from "@/models/types";
+import { authLink } from "./authClasses";
 import AuthShell from "./AuthShell";
 import SignUpForm, { type SignUpValues } from "./SignUpForm";
 
@@ -55,7 +56,7 @@ export default function SignUpPage() {
     router.push(`/verify-email?email=${encodeURIComponent(email)}`);
   }
 
-  return <AuthShell footer={<Link href="/sign-in" className="inline-flex min-h-10 items-center font-bold text-ink underline decoration-violet underline-offset-4">Sign in</Link>}>
+  return <AuthShell footer={<>Already have an account? <Link href="/sign-in" className={authLink}>Sign in</Link></>}>
     <SignUpForm values={values} onChange={update} visible={visible} onVisible={() => setVisible(!visible)} error={error} onSubmit={handleSubmit}/>
   </AuthShell>;
 }

@@ -20,6 +20,7 @@ type Props = {
   required?: boolean;
   disabled?: boolean;
   className?: string;
+  triggerClassName?: string;
   "aria-label"?: string;
 };
 
@@ -33,6 +34,7 @@ export default function Select({
   required,
   disabled,
   className = "",
+  triggerClassName,
   "aria-label": ariaLabel,
 }: Props) {
   const generatedId = useId();
@@ -126,7 +128,7 @@ export default function Select({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
-        className={`${field} flex cursor-pointer items-center justify-between gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${icon ? "!pl-11" : ""} ${open ? "border-violet ring-2 ring-lilac" : "hover:border-lilac-line"}`}
+        className={`${triggerClassName ?? field} flex cursor-pointer items-center justify-between gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${icon ? "!pl-10" : ""} ${open ? "border-violet ring-3 ring-violet/12" : ""}`}
       >
         {icon && (
           <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">
@@ -146,7 +148,7 @@ export default function Select({
           id={listboxId}
           role="listbox"
           tabIndex={-1}
-          className="absolute right-0 left-0 z-30 mt-2 max-h-60 overflow-auto rounded-2xl border border-line bg-white p-1.5 shadow-lg shadow-plum/10"
+          className="absolute right-0 left-0 z-30 mt-1.5 max-h-56 overflow-auto rounded-xl border border-[#d9d0e1] bg-white p-1 shadow-[0_12px_32px_-12px_rgba(41,24,62,0.18)]"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value;
@@ -162,7 +164,7 @@ export default function Select({
                   event.preventDefault();
                   selectOption(option);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${isSelected ? "bg-lilac font-bold text-ink" : isActive ? "bg-cream text-ink" : "text-ink"}`}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors ${isSelected ? "bg-lilac/70 font-medium text-ink" : isActive ? "bg-[#f5f1f9] text-ink" : "text-ink"}`}
               >
                 <span className="min-w-0 truncate">{option.label}</span>
                 {isSelected && <span className="shrink-0 text-violet"><Icon name="check" size={16}/></span>}
