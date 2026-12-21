@@ -33,24 +33,24 @@ function VerifyEmailContent() {
     router.push("/sign-in");
   }
 
-  return <AuthShell footer={<Link href="/sign-in" className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-violet underline-offset-4">Back to sign in</Link>}>
-    <div className="space-y-6">
-      <div className="grid size-14 place-items-center rounded-2xl bg-lilac text-violet"><Icon name="shield" size={26}/></div>
-      <div className="space-y-2">
-        <h1 className="text-[clamp(2.2rem,3.4vw,3.2rem)] leading-[1.05] font-bold tracking-[-.072em]">Verify email<span className="text-violet">.</span></h1>
+  return <AuthShell footer={<Link href="/sign-in" className="inline-flex min-h-10 items-center font-bold text-ink underline decoration-violet underline-offset-4">Back to sign in</Link>}>
+    <div className="space-y-5">
+      <div className="grid size-12 place-items-center rounded-2xl bg-lilac text-violet"><Icon name="shield" size={24}/></div>
+      <div className="space-y-1.5">
+        <h1 className="text-[clamp(2rem,3.2vw,2.8rem)] leading-[1.05] font-bold tracking-[-.07em]">Verify email<span className="text-violet">.</span></h1>
         {email && <p className="text-sm leading-6 text-muted">Sent to <strong className="text-ink">{email}</strong>.</p>}
       </div>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label htmlFor="code" className="mb-2 block text-sm font-bold">Verification code</label>
+          <label htmlFor="code" className="mb-1.5 block text-sm font-bold">Verification code</label>
           <input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className={`${field} text-center text-lg font-bold tracking-[0.4em]`} value={code} onChange={e => { setError(""); setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); }}/>
         </div>
-        {error && <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger">{error}</p>}
-        <button type="submit" className={`${primary} min-h-[50px] w-full`}>{account ? "Verify & continue" : "Verify email"}</button>
+        {error && <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2 text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" className={`${primary} min-h-12 w-full`}>{account ? "Verify & continue" : "Verify email"}</button>
       </form>
-      <div className="space-y-2">
-        <button type="button" className={`${secondary} min-h-[50px] w-full`} onClick={() => setResent(true)}>{resent ? "Code resent" : "Resend code"}</button>
-        {account && <button type="button" className="min-h-11 w-full cursor-pointer text-sm font-bold text-ink underline decoration-violet underline-offset-4" onClick={() => { enter(account.id); router.replace(routeFor(account.role)); }}>Skip for now</button>}
+      <div className="space-y-1.5">
+        <button type="button" className={`${secondary} min-h-12 w-full`} onClick={() => setResent(true)}>{resent ? "Code resent" : "Resend code"}</button>
+        {account && <button type="button" className="min-h-10 w-full cursor-pointer text-sm font-bold text-ink underline decoration-violet underline-offset-4" onClick={() => { enter(account.id); router.replace(routeFor(account.role)); }}>Skip for now</button>}
       </div>
     </div>
   </AuthShell>;

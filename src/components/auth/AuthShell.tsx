@@ -10,19 +10,19 @@ import SignInArtwork from "./SignInArtwork";
 export default function AuthShell({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
 
-  return <main className="grid min-h-dvh bg-white lg:grid-cols-[1fr_1.06fr]">
-    <section className="flex min-w-0 flex-col px-6 pb-5 pt-7 sm:px-11 lg:px-[7.05vw] lg:pb-7 lg:pt-9">
-      <header><Link href="/sign-in" aria-label="Relay home" className="inline-flex"><Brand/></Link></header>
-      <div className="mx-auto flex w-full max-w-[410px] flex-1 flex-col justify-center py-10 sm:py-12">
+  return <main className="grid h-dvh overflow-hidden bg-white lg:grid-cols-[1.08fr_0.92fr]">
+    <section className="flex h-dvh min-w-0 flex-col px-6 py-4 sm:px-10 lg:px-[6vw] lg:py-5">
+      <header className="shrink-0"><Link href="/sign-in" aria-label="Relay home" className="inline-flex"><Brand/></Link></header>
+      <div className="mx-auto flex w-full max-w-[396px] flex-1 flex-col justify-center py-2">
         {children}
       </div>
-      <footer className="flex items-center justify-between gap-4 text-sm">
+      <footer className="flex shrink-0 items-center justify-between gap-4 text-sm">
         <div>{footer}</div>
-        <button type="button" onClick={() => setHelpOpen(true)} className="min-h-11 cursor-pointer font-bold text-ink underline decoration-violet underline-offset-4">Need help?</button>
+        <button type="button" onClick={() => setHelpOpen(true)} className="min-h-10 cursor-pointer font-bold text-ink underline decoration-violet underline-offset-4">Need help?</button>
       </footer>
     </section>
-    <aside className="mx-3 mb-3 flex min-w-0 items-center justify-center rounded-3xl bg-violet p-5 sm:mx-6 sm:mb-6 sm:p-9 lg:my-5 lg:mr-5 lg:ml-0 lg:p-[clamp(2rem,4.8vw,5rem)]">
-      <div className="w-full max-w-[570px] rounded-3xl bg-cream"><SignInArtwork/></div>
+    <aside className="hidden h-[calc(100dvh-2rem)] min-w-0 items-center justify-center rounded-3xl bg-violet p-8 lg:my-4 lg:mr-4 lg:flex">
+      <SignInArtwork/>
     </aside>
     {helpOpen && <Modal title="Need help?" close={() => setHelpOpen(false)}>
       <p className="leading-7 text-muted">This is a preview and doesn’t use real credentials or send emails. Choose <strong>Explore demo workspace</strong> on the sign-in screen to try Relay. In a live workspace, contact your organisation’s administrator for access.</p>
