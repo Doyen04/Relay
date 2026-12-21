@@ -6,11 +6,9 @@ import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { useAppState } from "@/components/AppStateProvider";
 import { routeFor } from "@/components/routes/routeFor";
-import { departments } from "@/models/organization";
-import type { AvatarTone, Role } from "@/models/types";
+import type { AvatarTone } from "@/models/types";
 import { field, iconButton, primary, secondary } from "@/styles/ui-classes";
 
-const roles: Role[] = ["Top head", "Department head", "Member", "Administrator"];
 const avatarTones: AvatarTone[] = ["lilac", "sand", "violet", "plum"];
 const avatarSwatches: Record<AvatarTone, string> = { lilac: "bg-lilac", sand: "bg-sand", violet: "bg-violet", plum: "bg-plum" };
 const strengthLabels = ["", "Weak", "Fair", "Strong"];
@@ -34,10 +32,7 @@ export default function Page() {
   const [form, setForm] = useState(() => ({
     name: person?.name ?? "",
     email: person?.email ?? "",
-    title: person?.title ?? "",
     bio: person?.bio ?? "",
-    department: person?.department ?? "",
-    role: person?.role ?? ("Member" as Role),
     avatarColor: person?.avatarColor ?? ("lilac" as AvatarTone),
     avatarImage: person?.avatarImage ?? "",
   }));
@@ -104,9 +99,6 @@ export default function Page() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Name"><input className={field} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} required/></Field>
               <Field label="Email"><input type="email" className={field} value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} required/></Field>
-              <Field label="Job title"><input className={field} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })}/></Field>
-              <Field label="Department"><select className={field} value={form.department} onChange={event => setForm({ ...form, department: event.target.value })}>{departments.map(department => <option key={department.name} value={department.name}>{department.name}</option>)}</select></Field>
-              <Field label="Account type"><select className={field} value={form.role} onChange={event => setForm({ ...form, role: event.target.value as Role })}>{roles.map(role => <option key={role} value={role}>{role}</option>)}</select></Field>
             </div>
             <Field label="About"><textarea rows={3} className={`${field} py-3`} value={form.bio} onChange={event => setForm({ ...form, bio: event.target.value })}/></Field>
             <div className="flex items-center gap-3"><button className={primary} type="submit">Save profile</button>{saved && <span aria-live="polite" className="text-sm font-semibold text-muted">Saved</span>}</div>
@@ -144,9 +136,8 @@ export default function Page() {
               <p className="text-sm font-bold">Update your password</p>
               <button type="button" aria-label={showPasswords ? "Hide passwords" : "Show passwords"} onClick={() => setShowPasswords(!showPasswords)} className={`${iconButton} ml-auto bg-white`}><Icon name={showPasswords ? "eyeOff" : "eye"} size={18}/></button>
             </div>
-                        <div className="space-y-4">
-              <Field label="Current password">
-<input type={showPasswords ? "text" : "password"} autoComplete="current-password" className={field} value={passwords.current} onChange={event => setPasswords({ ...passwords, current: event.target.value })} required/></Field>
+            <div className="space-y-4">
+              <Field label="Current password"><input type={showPasswords ? "text" : "password"} autoComplete="current-password" className={field} value={passwords.current} onChange={event => setPasswords({ ...passwords, current: event.target.value })} required/></Field>
               <Field label="New password"><input type={showPasswords ? "text" : "password"} autoComplete="new-password" className={field} value={passwords.next} onChange={event => setPasswords({ ...passwords, next: event.target.value })} required/></Field>
               <Field label="Confirm password"><input type={showPasswords ? "text" : "password"} autoComplete="new-password" className={field} value={passwords.confirm} onChange={event => setPasswords({ ...passwords, confirm: event.target.value })} required/></Field>
             </div>
