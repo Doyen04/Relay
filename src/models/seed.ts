@@ -2,15 +2,16 @@
 
 export function createInitialPeople(): Person[] {
   return [
-    { id: "maya", name: "Maya Chen", department: "Executive", role: "Top head", notifications: true, online: true },
-    { id: "alex", name: "Alex Morgan", department: "Operations", role: "Department head", notifications: true, online: true },
-    { id: "jordan", name: "Jordan Lee", department: "Operations", role: "Member", notifications: true, online: true },
-    { id: "sam", name: "Sam Rivera", department: "Operations", role: "Member", notifications: false, online: false },
-    { id: "priya", name: "Priya Shah", department: "Logistics", role: "Department head", notifications: true, online: true },
-    { id: "taylor", name: "Taylor Brooks", department: "Logistics", role: "Member", notifications: true, online: true },
-    { id: "drew", name: "Drew Ellis", department: "People", role: "Department head", notifications: false, online: false },
-    { id: "admin", name: "Robin Parker", department: "Executive", role: "Administrator", notifications: true, online: true },
+    { id: "maya", name: "Maya Chen", email: "maya@relay.demo", title: "Chief Executive", bio: "Leading the people and priorities behind Relay.", department: "Executive", role: "Top head", notifications: true, online: true, avatarColor: "lilac" },
+    { id: "alex", name: "Alex Morgan", email: "alex@relay.demo", title: "Operations Lead", bio: "Keeping the daily operation moving.", department: "Operations", role: "Department head", notifications: true, online: true, avatarColor: "sand" },
+    { id: "jordan", name: "Jordan Lee", email: "jordan@relay.demo", title: "Operations Coordinator", bio: "Coordinating shifts and handovers.", department: "Operations", role: "Member", notifications: true, online: true, avatarColor: "violet" },
+    { id: "sam", name: "Sam Rivera", email: "sam@relay.demo", title: "Driver", bio: "On the road early and back before dark.", department: "Operations", role: "Member", notifications: false, online: false, avatarColor: "plum" },
+    { id: "priya", name: "Priya Shah", email: "priya@relay.demo", title: "Logistics Lead", bio: "Making sure every route is covered.", department: "Logistics", role: "Department head", notifications: true, online: true, avatarColor: "lilac" },
+    { id: "taylor", name: "Taylor Brooks", email: "taylor@relay.demo", title: "Driver", bio: "Friday schedules and depot handovers.", department: "Logistics", role: "Member", notifications: true, online: true, avatarColor: "sand" },
+    { id: "drew", name: "Drew Ellis", email: "drew@relay.demo", title: "People Lead", bio: "Hiring, onboarding and team care.", department: "People", role: "Department head", notifications: false, online: false, avatarColor: "violet" },
+    { id: "admin", name: "Robin Parker", email: "admin@relay.demo", title: "Workspace Administrator", bio: "Keeping Relay running for everyone.", department: "Executive", role: "Administrator", notifications: true, online: true, avatarColor: "plum" },
   ]
+
 }
 
 export function createSampleMessages(now: number): Message[] {

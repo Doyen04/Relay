@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "node --env-file=.env --env-file-if-exists=.env.local node_modules/next/dist/bin/next dev",
+    "build": "node --env-file=.env --env-file-if-exists=.env.local node_modules/next/dist/bin/next build",
+    "start": "node --env-file=.env --env-file-if-exists=.env.local node_modules/next/dist/bin/next start",
     "format": "oxfmt"
   },
   "dependencies": {

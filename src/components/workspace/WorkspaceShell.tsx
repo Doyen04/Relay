@@ -9,10 +9,10 @@ import RoleView from "./RoleView";
 import ToastRegion from "./ToastRegion";
 import WorkspaceNavRail from "./WorkspaceNavRail";
 
-type Props = { view: "chat" | "admin"; person: Person; people: Person[]; setPeople: Dispatch<SetStateAction<Person[]>>; messages: Message[]; setMessages: Dispatch<SetStateAction<Message[]>>; switchUser: (id: string) => void; signOut: () => void };
+type Props = { view: "chat" | "admin"; person: Person; people: Person[]; setPeople: Dispatch<SetStateAction<Person[]>>; messages: Message[]; setMessages: Dispatch<SetStateAction<Message[]>>; switchUser: (id: string) => void; onSettings: () => void; signOut: () => void };
 const NOTICE_KEY = "relay-notification-prompt";
 
-export default function WorkspaceShell({ view, person, people, setPeople, messages, setMessages, switchUser, signOut }: Props) {
+export default function WorkspaceShell({ view, person, people, setPeople, messages, setMessages, switchUser, onSettings, signOut }: Props) {
   const isAdmin = person.role === "Administrator";
   const [toast, setToast] = useState("");
   const [askNotify, setAskNotify] = useState(() => !isAdmin && (typeof window === "undefined" ? true : !sessionStorage.getItem(NOTICE_KEY)));
@@ -34,7 +34,7 @@ export default function WorkspaceShell({ view, person, people, setPeople, messag
   }
 
   return <div className="flex h-dvh overflow-hidden bg-white text-ink">
-    <WorkspaceNavRail person={person} isAdmin={isAdmin} unread={unread} onNotify={() => setAskNotify(true)} onSignOut={signOut}/>
+    <WorkspaceNavRail person={person} isAdmin={isAdmin} unread={unread} onNotify={() => setAskNotify(true)} onSettings={onSettings} onSignOut={signOut}/>
 
     <RoleView view={view} person={person} people={people} setPeople={setPeople} messages={messages} setMessages={setMessages} notify={setToast} onSwitch={() => setSwitching(true)}/>
 

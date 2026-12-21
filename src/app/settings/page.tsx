@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import Avatar from "@/components/ui/Avatar";
+import Icon from "@/components/ui/Icon";
+import { useAppState } from "@/components/AppStateProvider";
+import { routeFor } from "@/components/routes/routeFor";
+import { departments } from "@/models/organization";
+import type { AvatarTone, Role } from "@/models/types";
+import { field, iconButton, primary, secondary } from "@/styles/ui-classes";
+
+const roles: Role[] = ["Top head", "Department head", "Member", "Administrator"];
+const avatarTones: AvatarTone[] = ["lilac", "sand", "violet", "plum"];
+const avatarSwatches: Record<AvatarTone, string> = { lilac: "bg-lilac", sand: "bg-sand", violet: "bg-violet", plum: "bg-plum" };
+const strengthLabels = ["", "Weak", "Fair", "Strong"];
+const strengthColors = ["", "bg-danger", "bg-plum", "bg-violet"];
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return <section id={id} className="scroll-mt-24 rounded-3xl border border-line bg-white p-5 sm:p-6">
+    <h2 className="mb-4 text-base font-bold">{title}</h2>
+    {children}
+  </section>;
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block space-y-2"><span className="text-xs font-bold uppercase tracking-wide text-muted">{label}</span>{children}</label>;
+}
+
+export default function Page() {
+  const router = useRouter();
+  const { people, setPeople, user, signOut } = useAppState();
+  const person = people.find(p => p.id === user);
+  const [form, setForm] = useState(() => ({
+    name: person?.name ?? "",
+    email: person?.email ?? "",
+    title: person?.title ?? "",
+    bio: person?.bio ?? "",
+    department: person?.department ?? "",
+    role: person?.role ?? ("Member" as Role),
+    avatarColor: person?.avatarColor ?? ("lilac" as AvatarTone),
+    avatarImage: person?.avatarImage ?? "",
+  }));
+  const [saved, setSaved] = useState(false);
+  const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const passwordStrength = passwords.next.length >= 12 ? 3 : passwords.next.length >= 8 ? 2 : passwords.next.length > 0 ? 1 : 0;
+
+  useEffect(() => { if (!person) router.replace("/sign-in"); }, [person, router]);
+
+  if (!person) return null;
+  const current = person;
+
+  function readAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setForm(previous => ({ ...previous, avatarImage: typeof reader.result === "string" ? reader.result : "" }));
+    reader.readAsDataURL(file);
+  }
+
+  function saveProfile(event: FormEvent) {
+    event.preventDefault();
+    setPeople(previous => previous.map(p => p.id === current.id ? { ...p, ...form } : p));
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 2500);
+  }
+
+  function savePassword(event: FormEvent) {
+    event.preventDefault();
+    if (passwords.next.length < 8) { setPasswordMessage("Use at least 8 characters."); return; }
+    if (passwords.next !== passwords.confirm) { setPasswordMessage("Passwords don’t match."); return; }
+    setPasswords({ current: "", next: "", confirm: "" });
+    setPasswordMessage("Password updated.");
+  }
+
+  function exit() {
+    signOut();
+    router.push("/sign-in");
+  }
+
+  return <div className="min-h-dvh bg-cream text-ink">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-white p-4 lg:flex">
+      <div className="mb-6 flex items-center gap-3 px-2"><span className="grid size-10 place-items-center rounded-xl bg-violet text-white"><Icon name="layers"/></span><span className="font-bold">Relay</span></div>
+      <nav className="flex flex-col gap-1 text-sm">
+        <a href="#profile" className="rounded-xl px-3 py-2 font-semibold hover:bg-lilac">Profile</a>
+        <a href="#avatar" className="rounded-xl px-3 py-2 font-semibold hover:bg-lilac">Avatar</a>
+        <a href="#security" className="rounded-xl px-3 py-2 font-semibold hover:bg-lilac">Security</a>
+      </nav>
+      <button className={`${secondary} mt-auto`} onClick={exit}><Icon name="logout"/> Sign out</button>
+    </aside>
+
+    <main className="min-w-0 lg:pl-60">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-line bg-white px-4 sm:px-6">
+        <button aria-label="Back" title="Back" className={iconButton} onClick={() => router.push(routeFor(person.role))}><Icon name="back"/></button>
+        <h1 className="text-lg font-bold">Settings</h1>
+        <div className="ml-auto flex items-center gap-2"><Avatar person={person} size="sm"/><span className="hidden text-sm font-semibold sm:block">{person.name}</span></div>
+      </header>
+
+      <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-8">
+        <Section id="profile" title="Profile">
+          <form onSubmit={saveProfile} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name"><input className={field} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} required/></Field>
+              <Field label="Email"><input type="email" className={field} value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} required/></Field>
+              <Field label="Job title"><input className={field} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })}/></Field>
+              <Field label="Department"><select className={field} value={form.department} onChange={event => setForm({ ...form, department: event.target.value })}>{departments.map(department => <option key={department.name} value={department.name}>{department.name}</option>)}</select></Field>
+              <Field label="Account type"><select className={field} value={form.role} onChange={event => setForm({ ...form, role: event.target.value as Role })}>{roles.map(role => <option key={role} value={role}>{role}</option>)}</select></Field>
+            </div>
+            <Field label="About"><textarea rows={3} className={`${field} py-3`} value={form.bio} onChange={event => setForm({ ...form, bio: event.target.value })}/></Field>
+            <div className="flex items-center gap-3"><button className={primary} type="submit">Save profile</button>{saved && <span aria-live="polite" className="text-sm font-semibold text-muted">Saved</span>}</div>
+          </form>
+        </Section>
+
+        <Section id="avatar" title="Avatar">
+          <form onSubmit={saveProfile}>
+            <div className="grid gap-6 sm:grid-cols-[9rem_1fr] sm:items-center">
+              <div className="mx-auto grid size-36 place-items-center rounded-3xl bg-gradient-to-br from-lilac to-sand sm:mx-0">
+                <span className="rounded-full ring-4 ring-white shadow-md"><Avatar person={{ ...current, ...form }} size="lg"/></span>
+              </div>
+              <div className="space-y-5">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wide text-muted">Color</span>
+                  <div className="mt-3 flex flex-wrap gap-3">{avatarTones.map(tone => {
+                    const active = form.avatarColor === tone && !form.avatarImage;
+                    return <button key={tone} type="button" aria-label={`${tone} avatar`} aria-pressed={active} onClick={() => setForm({ ...form, avatarColor: tone, avatarImage: "" })} className={`grid size-10 cursor-pointer place-items-center rounded-full border-2 transition-transform hover:scale-105 ${avatarSwatches[tone]} ${active ? "border-violet ring-2 ring-lilac" : "border-white ring-1 ring-line"}`}>{active && <span className={tone === "lilac" || tone === "sand" ? "text-ink" : "text-white"}><Icon name="check" size={16}/></span>}</button>;
+                  })}</div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className={`${secondary} cursor-pointer`}><Icon name="clip"/> Upload photo<input type="file" accept="image/*" className="sr-only" onChange={readAvatar}/></label>
+                  {form.avatarImage && <button type="button" className={secondary} onClick={() => setForm({ ...form, avatarImage: "" })}><Icon name="close"/> Remove photo</button>}
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-3 border-t border-line pt-5">{saved && <span aria-live="polite" className="text-sm font-semibold text-muted">Saved</span>}<button className={primary} type="submit">Save avatar</button></div>
+          </form>
+        </Section>
+
+        <Section id="security" title="Security">
+          <form onSubmit={savePassword} className="space-y-5">
+            <div className="flex items-center gap-3 rounded-2xl bg-cream p-4">
+              <span className="grid size-10 place-items-center rounded-xl bg-white text-violet"><Icon name="shield"/></span>
+              <p className="text-sm font-bold">Update your password</p>
+              <button type="button" aria-label={showPasswords ? "Hide passwords" : "Show passwords"} onClick={() => setShowPasswords(!showPasswords)} className={`${iconButton} ml-auto bg-white`}><Icon name={showPasswords ? "eyeOff" : "eye"} size={18}/></button>
+            </div>
+                        <div className="space-y-4">
+              <Field label="Current password">
+<input type={showPasswords ? "text" : "password"} autoComplete="current-password" className={field} value={passwords.current} onChange={event => setPasswords({ ...passwords, current: event.target.value })} required/></Field>
+              <Field label="New password"><input type={showPasswords ? "text" : "password"} autoComplete="new-password" className={field} value={passwords.next} onChange={event => setPasswords({ ...passwords, next: event.target.value })} required/></Field>
+              <Field label="Confirm password"><input type={showPasswords ? "text" : "password"} autoComplete="new-password" className={field} value={passwords.confirm} onChange={event => setPasswords({ ...passwords, confirm: event.target.value })} required/></Field>
+            </div>
+            {passwordStrength > 0 && <div className="space-y-2">
+              <div className="flex gap-1.5">{[0, 1, 2].map(index => <span key={index} className={`h-1.5 flex-1 rounded-full ${index < passwordStrength ? strengthColors[passwordStrength] : "bg-line"}`}/>)}</div>
+              <span className="text-xs font-semibold text-muted">{strengthLabels[passwordStrength]} password</span>
+            </div>}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <span aria-live="polite" className={`text-sm font-semibold ${passwordMessage ? "text-muted" : "text-placeholder"}`}>{passwordMessage || "Use 8 or more characters."}</span>
+              <button className={primary} type="submit">Update password</button>
+            </div>
+          </form>
+        </Section>
+
+        <button className={`${secondary} lg:!hidden`} onClick={exit}><Icon name="logout"/> Sign out</button>
+      </div>
+    </main>
+  </div>;
+}

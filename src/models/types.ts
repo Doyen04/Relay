@@ -7,7 +7,15 @@ export type Person = {
   role: Role
   notifications: boolean
   online: boolean
+  email?: string
+  title?: string
+  bio?: string
+  avatarColor?: AvatarTone
+  avatarImage?: string
 }
+
+export type AvatarTone = "lilac" | "sand" | "violet" | "plum"
+
 
 export type Receipt = {
   id: string

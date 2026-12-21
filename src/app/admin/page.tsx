@@ -29,5 +29,5 @@ export default function Page() {
     router.push("/sign-in");
   }
 
-  return <WorkspaceShell key={person.id} view="admin" person={person} people={people} setPeople={setPeople} messages={messages} setMessages={setMessages} switchUser={switchUser} signOut={exit} />;
+  return <WorkspaceShell key={person.id} view="admin" person={person} people={people} setPeople={setPeople} messages={messages} setMessages={setMessages} switchUser={switchUser} onSettings={() => router.push("/settings")} signOut={exit} />;
 }
