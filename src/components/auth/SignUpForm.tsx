@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import Icon from "@/components/ui/Icon";
+import Select from "@/components/ui/Select";
 import { departments } from "@/models/organization";
 import { field, primary } from "@/styles/ui-classes";
 
@@ -39,14 +40,15 @@ export default function SignUpForm({ values, onChange, visible, onVisible, error
 
       <div>
         <label htmlFor="department" className="mb-2 block text-sm font-bold">Department</label>
-        <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"><Icon name="org" size={18}/></span>
-          <select id="department" required className={`${field} cursor-pointer appearance-none !pr-11 !pl-11 ${values.department ? "text-ink" : "text-placeholder"}`} value={values.department} onChange={e => onChange({ department: e.target.value })}>
-            <option value="" disabled>Select department</option>
-            {departments.map(department => <option key={department.name} value={department.name}>{department.name}</option>)}
-          </select>
-          <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"><Icon name="chevronDown" size={18}/></span>
-        </div>
+        <Select
+          id="department"
+          icon="org"
+          required
+          placeholder="Select department"
+          value={values.department}
+          onChange={department => onChange({ department })}
+          options={departments.map(department => ({ value: department.name, label: department.name }))}
+        />
       </div>
 
       <div>
