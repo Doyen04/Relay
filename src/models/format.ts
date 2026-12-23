@@ -8,6 +8,7 @@ export function startOfDay(time: number): number {
     return date.getTime();
 }
 
+
 export function dayLabel(time: number): string {
     const days = Math.round((startOfDay(Date.now()) - startOfDay(time)) / 86_400_000);
     if (days === 0) return "Today";
