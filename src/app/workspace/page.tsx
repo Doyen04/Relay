@@ -3,29 +3,24 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/components/AppStateProvider";
-import { routeFor } from "@/components/routes/routeFor";
 import WorkspaceShell from "@/components/workspace/WorkspaceShell";
 
 export default function Page() {
     const router = useRouter();
-    const { people, setPeople, messages, setMessages, user, enter, signOut } = useAppState();
+    const { people, setPeople, messages, setMessages, user, sessionPending, loading, signOut } =
+        useAppState();
     const person = people.find((p) => p.id === user);
 
     useEffect(() => {
-        if (!person) router.replace("/sign-in");
+        if (sessionPending || loading) return;
+        if (!user || !person) router.replace("/sign-in");
         else if (person.role === "Administrator") router.replace("/admin");
-    }, [person, router]);
+    }, [sessionPending, loading, user, person, router]);
 
-    if (!person || person.role === "Administrator") return null;
+    if (sessionPending || loading || !person || person.role === "Administrator") return null;
 
-    function switchUser(id: string) {
-        enter(id);
-        const next = people.find((p) => p.id === id);
-        if (next) router.push(routeFor(next.role));
-    }
-
-    function exit() {
-        signOut();
+    async function exit() {
+        await signOut();
         router.push("/sign-in");
     }
 
@@ -38,7 +33,6 @@ export default function Page() {
             setPeople={setPeople}
             messages={messages}
             setMessages={setMessages}
-            switchUser={switchUser}
             onSettings={() => router.push("/settings")}
             signOut={exit}
         />

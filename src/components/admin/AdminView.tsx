@@ -2,7 +2,6 @@
 
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useAppState } from "@/components/AppStateProvider";
-import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import ProfileCard from "@/components/ui/ProfileCard";
@@ -21,10 +20,9 @@ type Props = {
     people: Person[];
     setPeople: Dispatch<SetStateAction<Person[]>>;
     notify: (text: string) => void;
-    onSwitch: () => void;
 };
 
-export default function AdminView({ person, people, notify, onSwitch }: Props) {
+export default function AdminView({ person, people, notify }: Props) {
     const { departments, createUser, updateUser, deleteUser, assignHead } = useAppState();
     const [tab, setTab] = useState<AdminTab>("users");
     const [department, setDepartment] = useState("Operations");
@@ -108,7 +106,6 @@ export default function AdminView({ person, people, notify, onSwitch }: Props) {
 
     return (
         <div className="flex min-w-0 flex-1 flex-col bg-[#faf9fb]">
-            {/* Shared admin header */}
             <header className="flex min-h-[68px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5 sm:px-7">
                 <div className="flex items-center gap-4">
                     <h1 className="text-[20px] font-bold tracking-[-0.03em] text-ink">Admin</h1>
@@ -140,27 +137,16 @@ export default function AdminView({ person, people, notify, onSwitch }: Props) {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                    <button
-                        type="button"
-                        onClick={onSwitch}
-                        className="hidden h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-[#d9d0e1] bg-white px-3 text-[13px] font-medium text-ink transition-colors hover:bg-[#faf8fc] sm:inline-flex"
-                    >
-                        <Avatar person={person} size="sm" />
-                        <span>Preview as</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setCreating(true)}
-                        className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-[10px] bg-violet px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#51238a] sm:inline-flex"
-                    >
-                        <Icon name="plus" size={15} />
-                        <span>Add user</span>
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    onClick={() => setCreating(true)}
+                    className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-[10px] bg-violet px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#51238a] sm:inline-flex"
+                >
+                    <Icon name="plus" size={15} />
+                    <span>Add user</span>
+                </button>
             </header>
 
-            {/* Main content */}
             {tab === "users" ? (
                 <UsersPanel
                     currentUser={person}
@@ -190,7 +176,7 @@ export default function AdminView({ person, people, notify, onSwitch }: Props) {
                                 setDetail(true);
                             }}
                         />
-                        <ProfileCard person={person} onSwitch={onSwitch} />
+                        <ProfileCard person={person} />
                     </aside>
                     <DepartmentDetail
                         department={department}

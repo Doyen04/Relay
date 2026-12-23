@@ -10,6 +10,7 @@ import {
     type ReactNode,
     type SetStateAction,
 } from "react";
+import { authClient } from "@/lib/auth-client";
 import type { AvatarTone, Department, Message, Person, Role } from "@/models/types";
 
 type CreateUserPayload = {
@@ -62,10 +63,10 @@ type AppState = {
     setMessages: Dispatch<SetStateAction<Message[]>>;
     user: string;
     loading: boolean;
+    sessionPending: boolean;
     error: string;
     refreshData: () => Promise<void>;
-    enter: (id: string) => void;
-    signOut: () => void;
+    signOut: () => Promise<void>;
     createUser: (payload: CreateUserPayload) => Promise<Person>;
     updateUser: (id: string, payload: UpdateUserPayload) => Promise<Person>;
     deleteUser: (id: string) => Promise<void>;
@@ -88,10 +89,11 @@ async function readError(response: Response, fallback: string) {
 }
 
 export default function AppStateProvider({ children }: { children: ReactNode }) {
+    const { data: session, isPending: sessionPending } = authClient.useSession();
+    const user = session?.user?.id ?? "";
     const [departments, setDepartments] = useState<Department[]>([]);
     const [people, setPeople] = useState<Person[]>([]);
     const [messages, setMessages] = useState<Message[]>([]);
-    const [user, setUser] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -122,33 +124,25 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
         void refreshData();
     }, [refreshData]);
 
-    const enter = useCallback((id: string) => {
-        const at = Date.now();
-        setUser(id);
-        setPeople((previous) => previous.map((p) => (p.id === id ? { ...p, online: true } : p)));
-        setMessages((previous) =>
-            previous.map((m) =>
-                m.to.some((r) => r.id === id && !r.delivered)
-                    ? {
-                          ...m,
-                          to: m.to.map((r) =>
-                              r.id === id && !r.delivered ? { ...r, delivered: at } : r,
-                          ),
-                      }
-                    : m,
-            ),
-        );
-
-        void fetch(`/api/users/${encodeURIComponent(id)}`, {
+    useEffect(() => {
+        if (!user) return;
+        void fetch(`/api/users/${encodeURIComponent(user)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ online: true }),
         }).catch((err) => console.error("Failed to mark user online:", err));
-    }, []);
+    }, [user]);
 
-    const signOut = useCallback(() => {
-        setUser("");
-    }, []);
+    const signOut = useCallback(async () => {
+        if (user) {
+            await fetch(`/api/users/${encodeURIComponent(user)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ online: false }),
+            }).catch(() => undefined);
+        }
+        await authClient.signOut();
+    }, [user]);
 
     const createUser = useCallback(async (payload: CreateUserPayload): Promise<Person> => {
         const response = await fetch("/api/users", {
@@ -251,9 +245,9 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
                 setMessages,
                 user,
                 loading,
+                sessionPending,
                 error,
                 refreshData,
-                enter,
                 signOut,
                 createUser,
                 updateUser,
