@@ -9,32 +9,83 @@ import AttachmentCard from "./AttachmentCard";
 import MessageStatus from "./MessageStatus";
 
 type Props = {
-  message: Message;
-  mine: boolean;
-  grouped: boolean;
-  sender?: Person;
-  name: (id: string) => string;
-  highlighted: boolean;
-  canForward: boolean;
-  onForward: () => void;
-  onInfo: () => void;
+    message: Message;
+    mine: boolean;
+    grouped: boolean;
+    sender?: Person;
+    name: (id: string) => string;
+    highlighted: boolean;
+    canForward: boolean;
+    onForward: () => void;
+    onInfo: () => void;
 };
 
-export default function MessageBubble({ message: m, mine, grouped, sender, name, highlighted, canForward, onForward, onInfo }: Props) {
-  const status = mine ? messageStatus(m) : undefined;
-  return <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${grouped ? "mt-1" : "mt-4"}`}>
-    {!mine && (grouped ? <span className="w-8 shrink-0" /> : <Avatar person={sender} size="sm" />)}
-    <div className={`flex min-w-0 max-w-[min(82%,36rem)] flex-col ${mine ? "items-end" : "items-start"}`}>
-      <div className={`min-w-0 max-w-full rounded-[22px] px-4 py-2.5 ${mine ? "rounded-br-md bg-violet text-white" : "rounded-bl-md border border-sand bg-cream text-ink"} ${highlighted ? "ring-2 ring-violet ring-offset-2" : ""}`}>
-        {m.forwarded && <div className={`mb-2 border-l-2 pl-3 ${mine ? "border-white/70" : "border-violet"}`}><p className="flex items-center gap-1 text-xs font-bold"><Icon name="forward" size={13} />Forwarded from {name(m.forwarded.from)}</p><p className="mt-0.5 text-sm leading-5 break-words whitespace-pre-wrap">{m.forwarded.body}</p></div>}
-        {m.body && <p className="text-[15px] leading-6 break-words whitespace-pre-wrap">{m.body}</p>}
-        {m.files.map(file => <AttachmentCard key={file.id} file={file} mine={mine} />)}
-      </div>
-      <div className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
-        <time dateTime={new Date(m.time).toISOString()}>{clock(m.time)}</time>
-        {status && <MessageStatus status={status} onInfo={onInfo} />}
-        {canForward && <button type="button" aria-label="Forward to my team" title="Forward to my team" onClick={onForward} className="ml-1 grid size-8 cursor-pointer place-items-center rounded-full hover:bg-lilac"><Icon name="forward" size={16} /></button>}
-      </div>
-    </div>
-  </div>;
+export default function MessageBubble({
+    message: m,
+    mine,
+    grouped,
+    sender,
+    name,
+    highlighted,
+    canForward,
+    onForward,
+    onInfo,
+}: Props) {
+    const status = mine ? messageStatus(m) : undefined;
+    return (
+        <div
+            className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${grouped ? "mt-1" : "mt-4"}`}
+        >
+            {!mine &&
+                (grouped ? (
+                    <span className="w-8 shrink-0" />
+                ) : (
+                    <Avatar person={sender} size="sm" />
+                ))}
+            <div
+                className={`flex min-w-0 max-w-[min(82%,36rem)] flex-col ${mine ? "items-end" : "items-start"}`}
+            >
+                <div
+                    className={`min-w-0 max-w-full rounded-[22px] px-4 py-2.5 ${mine ? "rounded-br-md bg-violet text-white" : "rounded-bl-md border border-sand bg-cream text-ink"} ${highlighted ? "ring-2 ring-violet ring-offset-2" : ""}`}
+                >
+                    {m.forwarded && (
+                        <div
+                            className={`mb-2 border-l-2 pl-3 ${mine ? "border-white/70" : "border-violet"}`}
+                        >
+                            <p className="flex items-center gap-1 text-xs font-bold">
+                                <Icon name="forward" size={13} />
+                                Forwarded from {name(m.forwarded.from)}
+                            </p>
+                            <p className="mt-0.5 text-sm leading-5 break-words whitespace-pre-wrap">
+                                {m.forwarded.body}
+                            </p>
+                        </div>
+                    )}
+                    {m.body && (
+                        <p className="text-[15px] leading-6 break-words whitespace-pre-wrap">
+                            {m.body}
+                        </p>
+                    )}
+                    {m.files.map((file) => (
+                        <AttachmentCard key={file.id} file={file} mine={mine} />
+                    ))}
+                </div>
+                <div className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
+                    <time dateTime={new Date(m.time).toISOString()}>{clock(m.time)}</time>
+                    {status && <MessageStatus status={status} onInfo={onInfo} />}
+                    {canForward && (
+                        <button
+                            type="button"
+                            aria-label="Forward to my team"
+                            title="Forward to my team"
+                            onClick={onForward}
+                            className="ml-1 grid size-8 cursor-pointer place-items-center rounded-full hover:bg-lilac"
+                        >
+                            <Icon name="forward" size={16} />
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
 }

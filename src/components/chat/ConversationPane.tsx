@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent, KeyboardEvent, RefObject } from "react";
-import type { Message, Person, Thread } from "@/models/types";
+import type { Department, Message, Person, Thread } from "@/models/types";
 import { canSend } from "@/models/permissions";
 import Icon from "@/components/ui/Icon";
 import { primary } from "@/styles/ui-classes";
@@ -10,83 +10,123 @@ import MessageList from "./MessageList";
 import Composer from "./Composer";
 
 type Props = {
-  active: Thread | undefined;
-  person: Person;
-  people: Person[];
-  other: Person | undefined;
-  head: Person | undefined;
-  canReply: boolean;
-  infoId: string;
-  draft: string;
-  files: File[];
-  error: string;
-  scrollRef: RefObject<HTMLDivElement | null>;
-  inputRef: RefObject<HTMLTextAreaElement | null>;
-  fileRef: RefObject<HTMLInputElement | null>;
-  title: (ids: string[]) => string;
-  firstName: (id: string) => string;
-  name: (id: string) => string;
-  onBack: () => void;
-  onDraftChange: (value: string) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
-  onSend: (event?: FormEvent) => void;
-  onFileChange: (files: File[]) => void;
-  onRemoveFile: (index: number) => void;
-  onForward: (message: Message) => void;
-  onInfo: (id: string) => void;
-  onNewChat: () => void;
-  onMessageHead: () => void;
+    active: Thread | undefined;
+    person: Person;
+    people: Person[];
+    departments: Department[];
+    other: Person | undefined;
+    head: Person | undefined;
+    canReply: boolean;
+    infoId: string;
+    draft: string;
+    files: File[];
+    error: string;
+    scrollRef: RefObject<HTMLDivElement | null>;
+    inputRef: RefObject<HTMLTextAreaElement | null>;
+    fileRef: RefObject<HTMLInputElement | null>;
+    title: (ids: string[]) => string;
+    firstName: (id: string) => string;
+    name: (id: string) => string;
+    onBack: () => void;
+    onDraftChange: (value: string) => void;
+    onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+    onSend: (event?: FormEvent) => void;
+    onFileChange: (files: File[]) => void;
+    onRemoveFile: (index: number) => void;
+    onForward: (message: Message) => void;
+    onInfo: (id: string) => void;
+    onNewChat: () => void;
+    onMessageHead: () => void;
 };
 
 export default function ConversationPane(props: Props) {
-  const { active, person, people, other, head, canReply, infoId, draft, files, error, scrollRef, inputRef, fileRef, title, firstName, name, onBack, onDraftChange, onKeyDown, onSend, onFileChange, onRemoveFile, onForward, onInfo, onNewChat, onMessageHead } = props;
-  const label = active ? title(active.ids) : "";
-  const showHeadAction = !!head && canSend(person, head);
+    const {
+        active,
+        person,
+        people,
+        departments,
+        other,
+        head,
+        canReply,
+        infoId,
+        draft,
+        files,
+        error,
+        scrollRef,
+        inputRef,
+        fileRef,
+        title,
+        firstName,
+        name,
+        onBack,
+        onDraftChange,
+        onKeyDown,
+        onSend,
+        onFileChange,
+        onRemoveFile,
+        onForward,
+        onInfo,
+        onNewChat,
+        onMessageHead,
+    } = props;
+    const label = active ? title(active.ids) : "";
+    const showHeadAction = !!head && canSend(person, head, departments);
 
-  return <section className={`${active ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
-    {active ? <>
-      <ChatHeader
-        title={label}
-        other={other}
-        recipientCount={active.ids.length}
-        onBack={onBack}
-      />
-      <MessageList
-        active={active}
-        person={person}
-        people={people}
-        infoId={infoId}
-        scrollRef={scrollRef}
-        title={title}
-        name={name}
-        onForward={onForward}
-        onInfo={onInfo}
-      />
-      <Composer
-        canReply={canReply}
-        title={label}
-        other={other}
-        firstName={firstName}
-        active={active}
-        draft={draft}
-        files={files}
-        error={error}
-        inputRef={inputRef}
-        fileRef={fileRef}
-        onDraftChange={onDraftChange}
-        onKeyDown={onKeyDown}
-        onSend={onSend}
-        onFileChange={onFileChange}
-        onRemoveFile={onRemoveFile}
-        head={head}
-        showHeadAction={showHeadAction}
-        onMessageHead={onMessageHead}
-      />
-    </> : <div className="grid flex-1 place-items-center p-8 text-center">
-      <div className="flex flex-col items-center gap-6">
-        <span className="grid size-16 place-items-center rounded-full bg-lilac text-violet"><Icon name="chat" size={28} /></span>
-        <button className={primary} onClick={onNewChat}>New message</button>
-      </div>
-    </div>}
-  </section>;
+    return (
+        <section className={`${active ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+            {active ? (
+                <>
+                    <ChatHeader
+                        title={label}
+                        other={other}
+                        recipientCount={active.ids.length}
+                        onBack={onBack}
+                    />
+                    <MessageList
+                        active={active}
+                        person={person}
+                        people={people}
+                        departments={departments}
+                        infoId={infoId}
+                        scrollRef={scrollRef}
+                        title={title}
+                        name={name}
+                        onForward={onForward}
+                        onInfo={onInfo}
+                    />
+                    <Composer
+                        canReply={canReply}
+                        title={label}
+                        other={other}
+                        firstName={firstName}
+                        active={active}
+                        draft={draft}
+                        files={files}
+                        error={error}
+                        inputRef={inputRef}
+                        fileRef={fileRef}
+                        onDraftChange={onDraftChange}
+                        onKeyDown={onKeyDown}
+                        onSend={onSend}
+                        onFileChange={onFileChange}
+                        onRemoveFile={onRemoveFile}
+                        head={head}
+                        showHeadAction={showHeadAction}
+                        onMessageHead={onMessageHead}
+                    />
+                </>
+            ) : (
+                <div className="grid flex-1 place-items-center p-8 text-center">
+                    <div className="flex flex-col items-center gap-6">
+                        <span className="grid size-16 place-items-center rounded-full bg-lilac text-violet">
+                            <Icon name="chat" size={28} />
+                        </span>
+                        <button className={primary} onClick={onNewChat}>
+                            New message
+                        </button>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
 }
