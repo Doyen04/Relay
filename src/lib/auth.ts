@@ -10,6 +10,17 @@ export const auth = betterAuth({
     emailAndPassword: {
         enabled: true,
         minPasswordLength: 8,
+        async sendResetPassword({ user, url }) {
+            // Replace with your transactional email provider (e.g. Resend / Postmark).
+            console.info(`[auth] Password reset link for ${user.email}: ${url}`);
+        },
+    },
+    emailVerification: {
+        sendOnSignUp: true,
+        async sendVerificationEmail({ user, url }) {
+            // Replace with your transactional email provider (e.g. Resend / Postmark).
+            console.info(`[auth] Verification link for ${user.email}: ${url}`);
+        },
     },
     user: {
         additionalFields: {

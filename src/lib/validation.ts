@@ -123,6 +123,18 @@ export const markMessagesReadSchema = z.object({
     messageIds: z.array(z.string().min(1)),
 });
 
+export const pushSubscriptionSchema = z.object({
+    endpoint: z.url("Invalid push endpoint."),
+    keys: z.object({
+        p256dh: z.string().min(1, "Missing p256dh key."),
+        auth: z.string().min(1, "Missing auth key."),
+    }),
+});
+
+export const pushUnsubscribeSchema = z.object({
+    endpoint: z.url("Invalid push endpoint."),
+});
+
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
