@@ -38,17 +38,9 @@ type Props = {
     messages: Message[];
     setMessages: Dispatch<SetStateAction<Message[]>>;
     notify: (text: string) => void;
-    onSwitch: () => void;
 };
 
-export default function ChatView({
-    person,
-    people,
-    messages,
-    setMessages,
-    notify,
-    onSwitch,
-}: Props) {
+export default function ChatView({ person, people, messages, setMessages, notify }: Props) {
     const { departments, sendMessage, markRead } = useAppState();
     const [activeKey, setActiveKey] = useState("");
     const [query, setQuery] = useState("");
@@ -242,7 +234,6 @@ export default function ChatView({
                 unreadTotal={unreadTotal}
                 onNewChat={() => setNewChat(true)}
                 onOpen={open}
-                onSwitch={onSwitch}
                 title={title}
             />
             <ConversationPane

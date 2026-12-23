@@ -34,7 +34,8 @@ export default function MessageList({
 }: Props) {
     const find = (id: string) => people.find((p) => p.id === id);
     const canForward =
-        person.role === "Department head" && departmentMembers(person, people, departments).length > 0;
+        person.role === "Department head" &&
+        departmentMembers(person, people, departments).length > 0;
     return (
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
             <div className="mx-auto max-w-3xl">

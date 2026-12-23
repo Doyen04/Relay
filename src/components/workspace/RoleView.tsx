@@ -13,7 +13,6 @@ type Props = {
     messages: Message[];
     setMessages: Dispatch<SetStateAction<Message[]>>;
     notify: (text: string) => void;
-    onSwitch: () => void;
 };
 
 export default function RoleView({
@@ -24,16 +23,9 @@ export default function RoleView({
     messages,
     setMessages,
     notify,
-    onSwitch,
 }: Props) {
     return view === "admin" ? (
-        <AdminView
-            person={person}
-            people={people}
-            setPeople={setPeople}
-            notify={notify}
-            onSwitch={onSwitch}
-        />
+        <AdminView person={person} people={people} setPeople={setPeople} notify={notify} />
     ) : (
         <ChatView
             person={person}
@@ -41,7 +33,6 @@ export default function RoleView({
             messages={messages}
             setMessages={setMessages}
             notify={notify}
-            onSwitch={onSwitch}
         />
     );
 }

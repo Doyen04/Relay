@@ -3,8 +3,8 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { Message, Person } from "@/models/types";
 import { isAppleMobile } from "@/lib/browser";
+import { subscribeToWebPush } from "@/lib/push-client";
 import NotificationPromptDialog from "./NotificationPromptDialog";
-import PreviewAsDialog from "./PreviewAsDialog";
 import RoleView from "./RoleView";
 import ToastRegion from "./ToastRegion";
 import WorkspaceNavRail from "./WorkspaceNavRail";
@@ -16,7 +16,6 @@ type Props = {
     setPeople: Dispatch<SetStateAction<Person[]>>;
     messages: Message[];
     setMessages: Dispatch<SetStateAction<Message[]>>;
-    switchUser: (id: string) => void;
     onSettings: () => void;
     signOut: () => void;
 };
@@ -29,7 +28,6 @@ export default function WorkspaceShell({
     setPeople,
     messages,
     setMessages,
-    switchUser,
     onSettings,
     signOut,
 }: Props) {
@@ -40,7 +38,6 @@ export default function WorkspaceShell({
             !isAdmin &&
             (typeof window === "undefined" ? true : !sessionStorage.getItem(NOTICE_KEY)),
     );
-    const [switching, setSwitching] = useState(false);
     const unread = messages.filter((m) => m.to.some((r) => r.id === person.id && !r.read)).length;
     const appleMobile = isAppleMobile();
 
@@ -54,26 +51,36 @@ export default function WorkspaceShell({
         sessionStorage.setItem(NOTICE_KEY, "seen");
         setAskNotify(false);
     }
+
     async function enableNotifications() {
         closeNotify();
-        if (!("Notification" in window))
-            return setToast(
-                "Notifications aren’t available here. On iPhone or iPad, add Relay to your Home Screen first.",
-            );
         try {
-            const result = await Notification.requestPermission();
+            const outcome = await subscribeToWebPush();
+            if (outcome.status === "unsupported") {
+                setToast(
+                    "Push notifications aren’t supported here. On iPhone or iPad, add Relay to your Home Screen first.",
+                );
+                return;
+            }
+            if (outcome.status === "denied") {
+                setPeople((previous) =>
+                    previous.map((p) => (p.id === person.id ? { ...p, notifications: false } : p)),
+                );
+                setToast("Notifications are off. You can change this in your browser settings.");
+                return;
+            }
             setPeople((previous) =>
-                previous.map((p) =>
-                    p.id === person.id ? { ...p, notifications: result === "granted" } : p,
-                ),
+                previous.map((p) => (p.id === person.id ? { ...p, notifications: true } : p)),
             );
-            setToast(
-                result === "granted"
-                    ? "Notifications are on. This preview doesn’t send push notifications."
-                    : "Notifications are off. You can change this in your browser settings.",
-            );
-        } catch {
-            setToast("This preview can’t request browser notifications.");
+            if (outcome.status === "unconfigured") {
+                setToast(
+                    "Notifications allowed. Add VAPID keys to enable background push delivery.",
+                );
+            } else {
+                setToast("Push notifications are enabled.");
+            }
+        } catch (err) {
+            setToast(err instanceof Error ? err.message : "Could not enable push notifications.");
         }
     }
 
@@ -96,7 +103,6 @@ export default function WorkspaceShell({
                 messages={messages}
                 setMessages={setMessages}
                 notify={setToast}
-                onSwitch={() => setSwitching(true)}
             />
 
             <ToastRegion toast={toast} />
@@ -106,18 +112,6 @@ export default function WorkspaceShell({
                     appleMobile={appleMobile}
                     onAllow={enableNotifications}
                     onClose={closeNotify}
-                />
-            )}
-
-            {switching && (
-                <PreviewAsDialog
-                    people={people}
-                    person={person}
-                    onPick={(id) => {
-                        setSwitching(false);
-                        switchUser(id);
-                    }}
-                    onClose={() => setSwitching(false)}
                 />
             )}
         </div>
