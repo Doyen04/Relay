@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  TOP_HEAD        @map("Top head")
+  DEPARTMENT_HEAD @map("Department head")
+  MEMBER          @map("Member")
+  ADMINISTRATOR   @map("Administrator")
+}
+
+enum AvatarTone {
+  lilac
+  sand
+  violet
+  plum
+}
+
+model Department {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  parentId  String?
+  parent    Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Department[] @relation("DepartmentHierarchy")
+  users     User[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([parentId])
+  @@map("departments")
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  name               String
+  email              String              @unique
+  emailVerified      Boolean             @default(false)
+  image              String?
+  title              String?
+  bio                String?
+  departmentId       String?
+  department         Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  role               Role                @default(MEMBER)
+  notifications      Boolean             @default(true)
+  online             Boolean             @default(false)
+  lastSeenAt         DateTime?
+  avatarColor        AvatarTone          @default(lilac)
+  avatarBlobPathname String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  sessions           Session[]
+  accounts           Account[]
+  sentMessages       Message[]           @relation("SentMessages")
+  forwardedMessages  Message[]           @relation("ForwardedMessages")
+  receipts           MessageRecipient[]
+  uploadedFiles      MessageAttachment[]
+
+  @@index([departmentId])
+  @@index([role])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Message {
+  id                  String              @id @default(cuid())
+  senderId            String
+  sender              User                @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  body                String              @default("")
+  forwardedFromUserId String?
+  forwardedFrom       User?               @relation("ForwardedMessages", fields: [forwardedFromUserId], references: [id], onDelete: SetNull)
+  forwardedBody       String?
+  createdAt           DateTime            @default(now())
+
+  recipients          MessageRecipient[]
+  attachments         MessageAttachment[]
+
+  @@index([senderId])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+model MessageRecipient {
+  messageId   String
+  recipientId String
+  message     Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  deliveredAt DateTime?
+  readAt      DateTime?
+
+  @@id([messageId, recipientId])
+  @@index([recipientId, readAt])
+  @@map("message_recipients")
+}
+
+model MessageAttachment {
+  id           String   @id @default(cuid())
+  messageId    String
+  message      Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name         String
+  size         Int
+  mimeType     String
+  blobUrl      String
+  blobPathname String
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([messageId])
+  @@map("message_attachments")
+}
