@@ -12,51 +12,79 @@ import SignUpForm, { type SignUpValues } from "./SignUpForm";
 const tones: AvatarTone[] = ["lilac", "sand", "violet", "plum"];
 
 export default function SignUpPage() {
-  const router = useRouter();
-  const { people, setPeople } = useAppState();
-  const [values, setValues] = useState<SignUpValues>({ name: "", email: "", department: "", password: "" });
-  const [visible, setVisible] = useState(false);
-  const [error, setError] = useState("");
+    const router = useRouter();
+    const { departments, people, createUser } = useAppState();
+    const [values, setValues] = useState<SignUpValues>({
+        name: "",
+        email: "",
+        department: "",
+        password: "",
+    });
+    const [visible, setVisible] = useState(false);
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-  function update(patch: Partial<SignUpValues>) {
-    setError("");
-    setValues(previous => ({ ...previous, ...patch }));
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = values.name.trim();
-    const email = values.email.trim().toLowerCase();
-    if (!name) { setError("Enter your full name."); return; }
-    if (!values.department) { setError("Select your department."); return; }
-    if (values.password.length < 8) { setError("Use at least 8 characters."); return; }
-    if (people.some(person => person.email?.toLowerCase() === email)) { setError("An account with this email already exists."); return; }
-
-    const baseId = email.split("@")[0].replace(/[^a-z0-9]/g, "") || "member";
-    let id = baseId;
-    let suffix = 2;
-    while (people.some(person => person.id === id)) {
-      id = `${baseId}${suffix++}`;
+    function update(patch: Partial<SignUpValues>) {
+        setError("");
+        setValues((previous) => ({ ...previous, ...patch }));
     }
 
-    setPeople(previous => [
-      ...previous,
-      {
-        id,
-        name,
-        email,
-        department: values.department,
-        role: "Member",
-        notifications: true,
-        online: false,
-        avatarColor: tones[previous.length % tones.length],
-      },
-    ]);
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const name = values.name.trim();
+        const email = values.email.trim().toLowerCase();
+        if (!name) {
+            setError("Enter your full name.");
+            return;
+        }
+        if (!values.department) {
+            setError("Select your department.");
+            return;
+        }
+        if (values.password.length < 8) {
+            setError("Use at least 8 characters.");
+            return;
+        }
 
-    router.push(`/verify-email?email=${encodeURIComponent(email)}`);
-  }
+        setSubmitting(true);
+        try {
+            await createUser({
+                name,
+                email,
+                department: values.department,
+                role: "Member",
+                notifications: true,
+                avatarColor: tones[people.length % tones.length],
+            });
+            router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to create account.");
+        } finally {
+            setSubmitting(false);
+        }
+    }
 
-  return <AuthShell footer={<>Already have an account? <Link href="/sign-in" className={authLink}>Sign in</Link></>}>
-    <SignUpForm values={values} onChange={update} visible={visible} onVisible={() => setVisible(!visible)} error={error} onSubmit={handleSubmit}/>
-  </AuthShell>;
+    return (
+        <AuthShell
+            footer={
+                <>
+                    Already have an account?{" "}
+                    <Link href="/sign-in" className={authLink}>
+                        Sign in
+                    </Link>
+                </>
+            }
+        >
+            <SignUpForm
+                departments={departments}
+                values={values}
+                onChange={update}
+                visible={visible}
+                onVisible={() => setVisible(!visible)}
+                error={error}
+                submitting={submitting}
+                onSubmit={handleSubmit}
+            />
+        </AuthShell>
+    );
 }
