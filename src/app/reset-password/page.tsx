@@ -13,33 +13,57 @@ import {
 } from "@/components/auth/authClasses";
 import AuthShell from "@/components/auth/AuthShell";
 import Icon from "@/components/ui/Icon";
+import { authClient } from "@/lib/auth-client";
+import { resetPasswordSchema } from "@/lib/validation";
 
 const strengthLabels = ["", "Weak", "Fair", "Strong"];
 const strengthColors = ["", "bg-danger", "bg-[#9d7bb8]", "bg-violet"];
 
 function ResetPasswordContent() {
     const searchParams = useSearchParams();
-    const email = searchParams.get("email") ?? "";
+    const token = searchParams.get("token") ?? "";
+    const urlError = searchParams.get("error") ?? "";
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
     const [visible, setVisible] = useState(false);
-    const [error, setError] = useState("");
+    const [error, setError] = useState(
+        urlError ? "This reset link is invalid or has expired." : "",
+    );
+    const [submitting, setSubmitting] = useState(false);
     const [done, setDone] = useState(false);
     const strength =
         password.length >= 12 ? 3 : password.length >= 8 ? 2 : password.length > 0 ? 1 : 0;
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (password.length < 8) {
-            setError("Use at least 8 characters.");
-            return;
-        }
-        if (password !== confirm) {
-            setError("Passwords don’t match.");
-            return;
-        }
         setError("");
-        setDone(true);
+
+        const parsed = resetPasswordSchema.safeParse({
+            token,
+            password,
+            confirmPassword: confirm,
+        });
+        if (!parsed.success) {
+            setError(parsed.error.issues[0]?.message ?? "Check your password details.");
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const result = await authClient.resetPassword({
+                newPassword: parsed.data.password,
+                token: parsed.data.token,
+            });
+            if (result.error) {
+                setError(result.error.message ?? "Unable to reset password.");
+                return;
+            }
+            setDone(true);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Unable to reset password.");
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -55,9 +79,7 @@ function ResetPasswordContent() {
                     <div>
                         <h1 className={authTitle}>Set new password</h1>
                         <p className={authSubtitle}>
-                            {email
-                                ? `For ${email}`
-                                : "Choose a password with at least 8 characters."}
+                            Choose a password with at least 8 characters.
                         </p>
                     </div>
 
@@ -138,8 +160,21 @@ function ResetPasswordContent() {
                             </p>
                         )}
 
-                        <button type="submit" className={`${authPrimary} mt-1`}>
-                            Update password
+                        {!token && (
+                            <p className="text-[13px] text-[#655d6e]">
+                                Need a link?{" "}
+                                <Link href="/forgot-password" className={authLink}>
+                                    Request a new reset email
+                                </Link>
+                            </p>
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={submitting || !token}
+                            className={`${authPrimary} mt-1`}
+                        >
+                            {submitting ? "Updating…" : "Update password"}
                         </button>
                     </form>
                 </>

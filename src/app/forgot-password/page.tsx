@@ -12,17 +12,58 @@ import {
     authTitle,
 } from "@/components/auth/authClasses";
 import AuthShell from "@/components/auth/AuthShell";
+import { authClient } from "@/lib/auth-client";
+import { forgotPasswordSchema } from "@/lib/validation";
 
 export default function Page() {
     const [email, setEmail] = useState("");
     const [sent, setSent] = useState(false);
     const [resent, setResent] = useState(false);
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function requestReset(targetEmail: string) {
+        const result = await authClient.requestPasswordReset({
+            email: targetEmail,
+            redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (result.error) {
+            throw new Error(result.error.message ?? "Could not send reset link.");
+        }
+    }
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!email.trim()) return;
-        setSent(true);
-        setResent(false);
+        setError("");
+        const parsed = forgotPasswordSchema.safeParse({ email: email.trim().toLowerCase() });
+        if (!parsed.success) {
+            setError(parsed.error.issues[0]?.message ?? "Enter a valid work email.");
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            await requestReset(parsed.data.email);
+            setSent(true);
+            setResent(false);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not send reset link.");
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function handleResend() {
+        setError("");
+        setSubmitting(true);
+        try {
+            await requestReset(email.trim().toLowerCase());
+            setResent(true);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not resend link.");
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -49,14 +90,25 @@ export default function Page() {
                                 type="email"
                                 autoComplete="email"
                                 required
-                                placeholder="alex@relay.demo"
+                                placeholder="you@organisation.com"
                                 className={authInput}
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={(e) => {
+                                    setError("");
+                                    setEmail(e.target.value);
+                                }}
                             />
                         </div>
-                        <button type="submit" className={authPrimary}>
-                            Send reset link
+                        {error && (
+                            <p
+                                role="alert"
+                                className="rounded-[10px] border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger"
+                            >
+                                {error}
+                            </p>
+                        )}
+                        <button type="submit" disabled={submitting} className={authPrimary}>
+                            {submitting ? "Sending…" : "Send reset link"}
                         </button>
                     </form>
                 </>
@@ -65,21 +117,25 @@ export default function Page() {
                     <div>
                         <h1 className={authTitle}>Check your email</h1>
                         <p className={authSubtitle}>
-                            Reset link sent to{" "}
-                            <span className="font-medium text-ink">{email.trim()}</span>.
+                            If an account exists for{" "}
+                            <span className="font-medium text-ink">{email.trim()}</span>, a reset
+                            link has been sent.
                         </p>
                     </div>
-                    <div className="mt-7 space-y-2.5">
-                        <Link
-                            href={`/reset-password?email=${encodeURIComponent(email.trim())}`}
-                            className={authPrimary}
+                    {error && (
+                        <p
+                            role="alert"
+                            className="mt-4 rounded-[10px] border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger"
                         >
-                            Reset password
-                        </Link>
+                            {error}
+                        </p>
+                    )}
+                    <div className="mt-7 space-y-2.5">
                         <button
                             type="button"
+                            disabled={submitting}
                             className={authSecondary}
-                            onClick={() => setResent(true)}
+                            onClick={handleResend}
                         >
                             {resent ? "Link sent again" : "Resend link"}
                         </button>

@@ -6,6 +6,8 @@ import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { useAppState } from "@/components/AppStateProvider";
 import { routeFor } from "@/components/routes/routeFor";
+import { authClient } from "@/lib/auth-client";
+import { updatePasswordSchema } from "@/lib/validation";
 import type { AvatarTone } from "@/models/types";
 import { field, iconButton, primary, secondary } from "@/styles/ui-classes";
 
@@ -42,7 +44,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export default function Page() {
     const router = useRouter();
-    const { people, updateUser, user, signOut } = useAppState();
+    const { people, updateUser, user, sessionPending, loading, signOut } = useAppState();
     const person = people.find((p) => p.id === user);
     const [form, setForm] = useState(() => ({
         name: person?.name ?? "",
@@ -65,10 +67,23 @@ export default function Page() {
                 : 0;
 
     useEffect(() => {
-        if (!person) router.replace("/sign-in");
-    }, [person, router]);
+        if (person) {
+            setForm({
+                name: person.name,
+                email: person.email ?? "",
+                bio: person.bio ?? "",
+                avatarColor: person.avatarColor ?? "lilac",
+                avatarImage: person.avatarImage ?? "",
+            });
+        }
+    }, [person]);
 
-    if (!person) return null;
+    useEffect(() => {
+        if (sessionPending || loading) return;
+        if (!user || !person) router.replace("/sign-in");
+    }, [sessionPending, loading, user, person, router]);
+
+    if (sessionPending || loading || !person) return null;
     const current = person;
 
     function readAvatar(event: ChangeEvent<HTMLInputElement>) {
@@ -100,22 +115,36 @@ export default function Page() {
         }
     }
 
-    function savePassword(event: FormEvent) {
+    async function savePassword(event: FormEvent) {
         event.preventDefault();
-        if (passwords.next.length < 8) {
-            setPasswordMessage("Use at least 8 characters.");
+        const parsed = updatePasswordSchema.safeParse({
+            currentPassword: passwords.current,
+            newPassword: passwords.next,
+            confirmPassword: passwords.confirm,
+        });
+        if (!parsed.success) {
+            setPasswordMessage(parsed.error.issues[0]?.message ?? "Check your password.");
             return;
         }
-        if (passwords.next !== passwords.confirm) {
-            setPasswordMessage("Passwords don’t match.");
-            return;
+        try {
+            const result = await authClient.changePassword({
+                currentPassword: parsed.data.currentPassword,
+                newPassword: parsed.data.newPassword,
+                revokeOtherSessions: true,
+            });
+            if (result.error) {
+                setPasswordMessage(result.error.message ?? "Could not update password.");
+                return;
+            }
+            setPasswords({ current: "", next: "", confirm: "" });
+            setPasswordMessage("Password updated.");
+        } catch (err) {
+            setPasswordMessage(err instanceof Error ? err.message : "Could not update password.");
         }
-        setPasswords({ current: "", next: "", confirm: "" });
-        setPasswordMessage("Password updated.");
     }
 
-    function exit() {
-        signOut();
+    async function exit() {
+        await signOut();
         router.push("/sign-in");
     }
 
