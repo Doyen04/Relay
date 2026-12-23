@@ -3,12 +3,7 @@ import { del, head, list, put, type PutBlobResult } from "@vercel/blob";
 export const BLOB_MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
 export const BLOB_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
-export const ALLOWED_AVATAR_TYPES = [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/gif",
-] as const;
+export const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 
 export type BlobUploadResult = {
     url: string;

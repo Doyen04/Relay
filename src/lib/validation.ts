@@ -1,11 +1,6 @@
 import { z } from "zod";
 
-export const roleSchema = z.enum([
-    "TOP_HEAD",
-    "DEPARTMENT_HEAD",
-    "MEMBER",
-    "ADMINISTRATOR",
-]);
+export const roleSchema = z.enum(["Top head", "Department head", "Member", "Administrator"]);
 
 export const avatarToneSchema = z.enum(["lilac", "sand", "violet", "plum"]);
 
@@ -17,7 +12,7 @@ export const signInSchema = z.object({
 export const signUpSchema = z.object({
     name: z.string().trim().min(1, "Enter your full name.").max(120),
     email: z.email("Enter a valid work email."),
-    departmentId: z.string().trim().min(1, "Select your department."),
+    department: z.string().trim().min(1, "Select your department."),
     password: z.string().min(8, "Use at least 8 characters.").max(128),
 });
 
@@ -46,7 +41,7 @@ export const updateProfileSchema = z.object({
     email: z.email("Enter a valid work email."),
     bio: z.string().trim().max(500).optional(),
     avatarColor: avatarToneSchema.optional(),
-    image: z.url().nullable().optional(),
+    image: z.string().nullable().optional(),
 });
 
 export const updatePasswordSchema = z
@@ -64,30 +59,69 @@ export const adminCreateUserSchema = z.object({
     name: z.string().trim().min(1, "Enter a full name.").max(120),
     email: z.email("Enter a valid work email."),
     title: z.string().trim().max(120).optional(),
-    departmentId: z.string().trim().min(1, "Select a department."),
-    role: roleSchema.default("MEMBER"),
+    bio: z.string().trim().max(500).optional(),
+    department: z.string().trim().min(1, "Select a department."),
+    role: roleSchema.default("Member"),
     notifications: z.boolean().default(true),
+    avatarColor: avatarToneSchema.optional(),
+    avatarImage: z.string().optional(),
 });
 
-export const adminUpdateUserSchema = adminCreateUserSchema.partial().refine(
-    (data) => Object.keys(data).length > 0,
-    { message: "Provide at least one field to update." },
-);
+export const adminUpdateUserSchema = z
+    .object({
+        name: z.string().trim().min(1).max(120).optional(),
+        email: z.email("Enter a valid work email.").optional(),
+        title: z.string().trim().max(120).nullable().optional(),
+        bio: z.string().trim().max(500).nullable().optional(),
+        department: z.string().trim().min(1).optional(),
+        role: roleSchema.optional(),
+        notifications: z.boolean().optional(),
+        online: z.boolean().optional(),
+        avatarColor: avatarToneSchema.optional(),
+        avatarImage: z.string().nullable().optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+        message: "Provide at least one field to update.",
+    });
+
+export const assignDepartmentHeadSchema = z.object({
+    department: z.string().trim().min(1, "Department is required."),
+    userId: z.string().trim().min(1, "User is required."),
+});
 
 export const blobUploadKindSchema = z.enum(["avatar", "attachment"]).default("attachment");
 
+export const messageFileInputSchema = z.object({
+    name: z.string().min(1),
+    size: z.number().int().nonnegative(),
+    type: z.string().default("application/octet-stream"),
+    url: z.string().optional(),
+    content: z.string().optional(),
+    pathname: z.string().optional(),
+});
+
 export const createMessageSchema = z
     .object({
+        id: z.string().min(1).optional(),
+        senderId: z.string().min(1, "Sender is required."),
         recipientIds: z.array(z.string().min(1)).min(1, "Select at least one recipient."),
-        body: z.string().trim().max(5000).default(""),
+        body: z.string().max(5000).default(""),
         forwardedFromUserId: z.string().min(1).optional(),
         forwardedBody: z.string().max(5000).optional(),
-        attachmentIds: z.array(z.string().min(1)).optional(),
+        files: z.array(messageFileInputSchema).optional(),
     })
     .refine(
-        (data) => data.body.length > 0 || Boolean(data.attachmentIds?.length) || Boolean(data.forwardedBody),
+        (data) =>
+            data.body.trim().length > 0 ||
+            Boolean(data.files?.length) ||
+            Boolean(data.forwardedBody),
         { message: "Message cannot be empty.", path: ["body"] },
     );
+
+export const markMessagesReadSchema = z.object({
+    viewerId: z.string().min(1, "Viewer is required."),
+    messageIds: z.array(z.string().min(1)),
+});
 
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
