@@ -60,6 +60,7 @@ model User {
   forwardedMessages  Message[]           @relation("ForwardedMessages")
   receipts           MessageRecipient[]
   uploadedFiles      MessageAttachment[]
+  pushSubscriptions  PushSubscription[]
 
   @@index([departmentId])
   @@index([role])
@@ -160,4 +161,19 @@ model MessageAttachment {
 
   @@index([messageId])
   @@map("message_attachments")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
