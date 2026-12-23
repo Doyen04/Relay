@@ -5,15 +5,15 @@ import { fileSize } from "@/models/format";
 import Icon from "@/components/ui/Icon";
 
 function download(file: MessageAttachment) {
-  if (file.url) {
-    const link = document.createElement("a");
-    link.href = file.url;
-    link.download = file.name;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    link.click();
-    return;
-  }
+    if (file.url) {
+        const link = document.createElement("a");
+        link.href = file.url;
+        link.download = file.name;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        link.click();
+        return;
+    }
     if (file.url) {
         const link = document.createElement("a");
         link.href = file.url;

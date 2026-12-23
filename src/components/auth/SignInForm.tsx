@@ -8,25 +8,30 @@ import {
     authLabel,
     authLink,
     authPrimary,
-    authSecondary,
     authSubtitle,
     authTitle,
 } from "./authClasses";
 
 export default function SignInForm({
     email,
+    password,
     onEmail,
+    onPassword,
     visible,
     onVisible,
+    error,
+    submitting,
     onSubmit,
-    onExplore,
 }: {
     email: string;
+    password: string;
     onEmail: (value: string) => void;
+    onPassword: (value: string) => void;
     visible: boolean;
     onVisible: () => void;
+    error: string;
+    submitting: boolean;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-    onExplore: () => void;
 }) {
     return (
         <>
@@ -45,7 +50,7 @@ export default function SignInForm({
                         type="email"
                         autoComplete="username"
                         required
-                        placeholder="alex@relay.demo"
+                        placeholder="you@organisation.com"
                         className={authInput}
                         value={email}
                         onChange={(e) => onEmail(e.target.value)}
@@ -69,6 +74,8 @@ export default function SignInForm({
                             required
                             placeholder="Enter password"
                             className={`${authInput} pr-10`}
+                            value={password}
+                            onChange={(e) => onPassword(e.target.value)}
                         />
                         <button
                             type="button"
@@ -82,20 +89,19 @@ export default function SignInForm({
                     </div>
                 </div>
 
-                <button type="submit" className={`${authPrimary} mt-1`}>
-                    Continue
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-[10px] border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger"
+                    >
+                        {error}
+                    </p>
+                )}
+
+                <button type="submit" disabled={submitting} className={`${authPrimary} mt-1`}>
+                    {submitting ? "Signing in…" : "Continue"}
                 </button>
             </form>
-
-            <div className="my-5 flex items-center gap-3 text-[12px] font-medium text-[#7a7284]">
-                <span className="h-px flex-1 bg-[#e8e1ef]" />
-                <span>or</span>
-                <span className="h-px flex-1 bg-[#e8e1ef]" />
-            </div>
-
-            <button type="button" className={authSecondary} onClick={onExplore}>
-                Explore demo workspace
-            </button>
         </>
     );
 }

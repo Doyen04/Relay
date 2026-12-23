@@ -45,9 +45,9 @@ export default function AuthShell({
             {helpOpen && (
                 <Modal title="Need help?" close={() => setHelpOpen(false)}>
                     <p className="leading-7 text-muted">
-                        This is a preview and doesn’t use real credentials or send emails. Choose{" "}
-                        <strong>Explore demo workspace</strong> on the sign-in screen to try Relay.
-                        In a live workspace, contact your organisation’s administrator for access.
+                        Sign in with your work email and password, or create an account and choose
+                        your department. If you cannot access your account, reset your password or
+                        contact your workspace administrator.
                     </p>
                     <button
                         type="button"

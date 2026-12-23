@@ -18,7 +18,6 @@ type Props = {
     unreadTotal: number;
     onNewChat: () => void;
     onOpen: (key: string) => void;
-    onSwitch: () => void;
     title: (ids: string[]) => string;
 };
 
@@ -34,7 +33,6 @@ export default function ChatSidebar({
     unreadTotal,
     onNewChat,
     onOpen,
-    onSwitch,
     title,
 }: Props) {
     return (
@@ -69,7 +67,7 @@ export default function ChatSidebar({
                 title={title}
                 onOpen={onOpen}
             />
-            <ProfileCard person={person} onSwitch={onSwitch} />
+            <ProfileCard person={person} />
         </aside>
     );
 }
