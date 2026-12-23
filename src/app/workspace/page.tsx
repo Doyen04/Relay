@@ -7,27 +7,40 @@ import { routeFor } from "@/components/routes/routeFor";
 import WorkspaceShell from "@/components/workspace/WorkspaceShell";
 
 export default function Page() {
-  const router = useRouter();
-  const { people, setPeople, messages, setMessages, user, enter, signOut } = useAppState();
-  const person = people.find(p => p.id === user);
+    const router = useRouter();
+    const { people, setPeople, messages, setMessages, user, enter, signOut } = useAppState();
+    const person = people.find((p) => p.id === user);
 
-  useEffect(() => {
-    if (!person) router.replace("/sign-in");
-    else if (person.role === "Administrator") router.replace("/admin");
-  }, [person, router]);
+    useEffect(() => {
+        if (!person) router.replace("/sign-in");
+        else if (person.role === "Administrator") router.replace("/admin");
+    }, [person, router]);
 
-  if (!person || person.role === "Administrator") return null;
+    if (!person || person.role === "Administrator") return null;
 
-  function switchUser(id: string) {
-    enter(id);
-    const next = people.find(p => p.id === id);
-    if (next) router.push(routeFor(next.role));
-  }
+    function switchUser(id: string) {
+        enter(id);
+        const next = people.find((p) => p.id === id);
+        if (next) router.push(routeFor(next.role));
+    }
 
-  function exit() {
-    signOut();
-    router.push("/sign-in");
-  }
+    function exit() {
+        signOut();
+        router.push("/sign-in");
+    }
 
-  return <WorkspaceShell key={person.id} view="chat" person={person} people={people} setPeople={setPeople} messages={messages} setMessages={setMessages} switchUser={switchUser} onSettings={() => router.push("/settings")} signOut={exit} />;
+    return (
+        <WorkspaceShell
+            key={person.id}
+            view="chat"
+            person={person}
+            people={people}
+            setPeople={setPeople}
+            messages={messages}
+            setMessages={setMessages}
+            switchUser={switchUser}
+            onSettings={() => router.push("/settings")}
+            signOut={exit}
+        />
+    );
 }

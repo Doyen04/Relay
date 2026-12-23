@@ -1,42 +1,269 @@
 "use client";
 
-import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { createInitialPeople, createSampleMessages } from "@/models/seed";
-import type { Message, Person } from "@/models/types";
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useState,
+    type Dispatch,
+    type ReactNode,
+    type SetStateAction,
+} from "react";
+import type { AvatarTone, Department, Message, Person, Role } from "@/models/types";
+
+type CreateUserPayload = {
+    name: string;
+    email: string;
+    title?: string;
+    bio?: string;
+    department: string;
+    role?: Role;
+    notifications?: boolean;
+    avatarColor?: AvatarTone;
+    avatarImage?: string;
+};
+
+type UpdateUserPayload = {
+    name?: string;
+    email?: string;
+    title?: string | null;
+    bio?: string | null;
+    department?: string;
+    role?: Role;
+    notifications?: boolean;
+    online?: boolean;
+    avatarColor?: AvatarTone;
+    avatarImage?: string | null;
+};
+
+type SendMessagePayload = {
+    id?: string;
+    senderId: string;
+    recipientIds: string[];
+    body: string;
+    forwardedFromUserId?: string;
+    forwardedBody?: string;
+    files?: Array<{
+        name: string;
+        size: number;
+        type: string;
+        url?: string;
+        content?: string;
+        pathname?: string;
+    }>;
+};
 
 type AppState = {
-  people: Person[];
-  setPeople: Dispatch<SetStateAction<Person[]>>;
-  messages: Message[];
-  setMessages: Dispatch<SetStateAction<Message[]>>;
-  user: string;
-  enter: (id: string) => void;
-  signOut: () => void;
+    departments: Department[];
+    people: Person[];
+    setPeople: Dispatch<SetStateAction<Person[]>>;
+    messages: Message[];
+    setMessages: Dispatch<SetStateAction<Message[]>>;
+    user: string;
+    loading: boolean;
+    error: string;
+    refreshData: () => Promise<void>;
+    enter: (id: string) => void;
+    signOut: () => void;
+    createUser: (payload: CreateUserPayload) => Promise<Person>;
+    updateUser: (id: string, payload: UpdateUserPayload) => Promise<Person>;
+    deleteUser: (id: string) => Promise<void>;
+    assignHead: (department: string, userId: string) => Promise<Person[]>;
+    sendMessage: (payload: SendMessagePayload) => Promise<Message>;
+    markRead: (viewerId: string, messageIds: string[]) => Promise<void>;
 };
 
 const AppStateContext = createContext<AppState | null>(null);
 
 export function useAppState() {
-  const value = useContext(AppStateContext);
-  if (!value) throw new Error("useAppState must be used within AppStateProvider");
-  return value;
+    const value = useContext(AppStateContext);
+    if (!value) throw new Error("useAppState must be used within AppStateProvider");
+    return value;
+}
+
+async function readError(response: Response, fallback: string) {
+    const body = await response.json().catch(() => null);
+    return typeof body?.error === "string" ? body.error : fallback;
 }
 
 export default function AppStateProvider({ children }: { children: ReactNode }) {
-  const [people, setPeople] = useState<Person[]>(() => createInitialPeople());
-  const [messages, setMessages] = useState<Message[]>(() => createSampleMessages(Date.now()));
-  const [user, setUser] = useState("");
+    const [departments, setDepartments] = useState<Department[]>([]);
+    const [people, setPeople] = useState<Person[]>([]);
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [user, setUser] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-  function enter(id: string) {
-    const at = Date.now();
-    setUser(id);
-    setPeople(previous => previous.map(p => p.id === id ? { ...p, online: true } : p));
-    setMessages(previous => previous.map(m => m.to.some(r => r.id === id && !r.delivered) ? { ...m, to: m.to.map(r => r.id === id && !r.delivered ? { ...r, delivered: at } : r) } : m));
-  }
+    const refreshData = useCallback(async () => {
+        setLoading(true);
+        setError("");
+        try {
+            const response = await fetch("/api/bootstrap", { cache: "no-store" });
+            if (!response.ok) {
+                throw new Error(await readError(response, "Failed to load workspace data."));
+            }
+            const data = (await response.json()) as {
+                departments: Department[];
+                people: Person[];
+                messages: Message[];
+            };
+            setDepartments(data.departments);
+            setPeople(data.people);
+            setMessages(data.messages);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to load workspace data.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
-  function signOut() {
-    setUser("");
-  }
+    useEffect(() => {
+        void refreshData();
+    }, [refreshData]);
 
-  return <AppStateContext.Provider value={{ people, setPeople, messages, setMessages, user, enter, signOut }}>{children}</AppStateContext.Provider>;
+    const enter = useCallback((id: string) => {
+        const at = Date.now();
+        setUser(id);
+        setPeople((previous) => previous.map((p) => (p.id === id ? { ...p, online: true } : p)));
+        setMessages((previous) =>
+            previous.map((m) =>
+                m.to.some((r) => r.id === id && !r.delivered)
+                    ? {
+                          ...m,
+                          to: m.to.map((r) =>
+                              r.id === id && !r.delivered ? { ...r, delivered: at } : r,
+                          ),
+                      }
+                    : m,
+            ),
+        );
+
+        void fetch(`/api/users/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ online: true }),
+        }).catch((err) => console.error("Failed to mark user online:", err));
+    }, []);
+
+    const signOut = useCallback(() => {
+        setUser("");
+    }, []);
+
+    const createUser = useCallback(async (payload: CreateUserPayload): Promise<Person> => {
+        const response = await fetch("/api/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+            throw new Error(await readError(response, "Failed to create user."));
+        }
+        const created = (await response.json()) as Person;
+        setPeople((previous) =>
+            [...previous, created].sort((a, b) => a.name.localeCompare(b.name)),
+        );
+        return created;
+    }, []);
+
+    const updateUser = useCallback(
+        async (id: string, payload: UpdateUserPayload): Promise<Person> => {
+            const response = await fetch(`/api/users/${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                throw new Error(await readError(response, "Failed to update user."));
+            }
+            const updated = (await response.json()) as Person;
+            setPeople((previous) =>
+                previous
+                    .map((p) => (p.id === id ? updated : p))
+                    .sort((a, b) => a.name.localeCompare(b.name)),
+            );
+            return updated;
+        },
+        [],
+    );
+
+    const deleteUser = useCallback(async (id: string): Promise<void> => {
+        const response = await fetch(`/api/users/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+        });
+        if (!response.ok) {
+            throw new Error(await readError(response, "Failed to delete user."));
+        }
+        setPeople((previous) => previous.filter((p) => p.id !== id));
+    }, []);
+
+    const assignHead = useCallback(
+        async (department: string, userId: string): Promise<Person[]> => {
+            const response = await fetch("/api/departments/head", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ department, userId }),
+            });
+            if (!response.ok) {
+                throw new Error(await readError(response, "Failed to assign department head."));
+            }
+            const data = (await response.json()) as { people: Person[] };
+            setPeople(data.people);
+            return data.people;
+        },
+        [],
+    );
+
+    const sendMessage = useCallback(async (payload: SendMessagePayload): Promise<Message> => {
+        const response = await fetch("/api/messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+            throw new Error(await readError(response, "Failed to send message."));
+        }
+        const created = (await response.json()) as Message;
+        setMessages((previous) =>
+            previous.some((m) => m.id === created.id)
+                ? previous.map((m) => (m.id === created.id ? created : m))
+                : [...previous, created],
+        );
+        return created;
+    }, []);
+
+    const markRead = useCallback(async (viewerId: string, messageIds: string[]): Promise<void> => {
+        if (messageIds.length === 0) return;
+        await fetch("/api/messages/read", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ viewerId, messageIds }),
+        });
+    }, []);
+
+    return (
+        <AppStateContext.Provider
+            value={{
+                departments,
+                people,
+                setPeople,
+                messages,
+                setMessages,
+                user,
+                loading,
+                error,
+                refreshData,
+                enter,
+                signOut,
+                createUser,
+                updateUser,
+                deleteUser,
+                assignHead,
+                sendMessage,
+                markRead,
+            }}
+        >
+            {children}
+        </AppStateContext.Provider>
+    );
 }
