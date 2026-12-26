@@ -4,40 +4,46 @@ This file is supplied as project instructions at the start of each task. Do not 
 
 ## Development Server
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
-
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+This is a Next.js application. Check whether the preview server is already running before starting another one. Use the `dev` script in `package.json` when a development server needs to be started.
 
 ## Project Structure
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+Start with the task-relevant files below. Follow imports or inspect other files when required; do not assume a Vite scaffold.
 
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work (starts as a minimal stub that can be replaced directly for self-contained prototypes)
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
+- `src/app/` - Next.js App Router pages, layouts, and API route handlers
+- `src/app/layout.tsx` - Root layout; imports `src/app/globals.css` and mounts shared providers
+- `src/app/globals.css` - Global styles and Tailwind CSS v4 theme
+- `src/components/` - Shared UI, auth, admin, and workspace components
+- `src/lib/` - Authentication, database access, validation, and domain helpers
+- `src/models/` - Shared application types and permission logic
+- `prisma/schema.prisma` and `prisma/migrations/` - Database schema and migrations
+- `scripts/` - One-off operational scripts
+- `package.json` - Development, build, database, and formatting scripts
 
 ## Dependencies
 
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
+- Runtime: Next.js 15, React 19, and React DOM 19
+- Authentication: Better Auth
+- Database: Prisma 7 with PostgreSQL
+- Styling: Tailwind CSS v4
+- TypeScript: 5.7; formatting: oxfmt
 
 ## Styling
 
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
+Use Tailwind utility classes in JSX. Global styles and Tailwind v4 theme customization belong in `src/app/globals.css`, which is imported by `src/app/layout.tsx`. Keep CSS `@import` statements at the top. Put global element styles inside `@layer base` so Tailwind utilities can override them.
 
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
+## Organization and access model
 
-Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
+- `user.role` is still an active organizational role: `Member`, `Department head`, or `Top head`. It drives department hierarchy and messaging permissions.
+- `user.isAdmin` is a separate permission that controls access to the admin dashboard. A person can be an IT member or department head and also have admin access.
+- Keep the two fields independent when editing users. Granting or revoking admin access must not change their department or organizational role.
+- Assigning a department head changes the selected person's `role` to `Department head`, or to `Top head` for a top-level department, and assigns them to that department. It does not change `isAdmin`.
+- The legacy `ADMINISTRATOR` Prisma enum value exists for migration/backward compatibility only. Do not use it for new application logic; use `isAdmin` for dashboard authorization.
+- Users sign in through the normal flow to `/workspace`; `/admin` is a separate dashboard route.
 
 ## Code quality
 
+- Do not add barrel imports for App Router pages or route handlers.
 - Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
 - Ensure JSX tags are closed and braces are balanced.
 - Export components as default exports.
