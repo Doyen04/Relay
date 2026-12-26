@@ -38,6 +38,10 @@ export default function SignInPage() {
             });
 
             if (result.error) {
+                if (result.error.code === "EMAIL_NOT_VERIFIED") {
+                    router.replace(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
+                    return;
+                }
                 setError(result.error.message ?? "Invalid email or password.");
                 return;
             }

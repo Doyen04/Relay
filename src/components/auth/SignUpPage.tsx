@@ -15,7 +15,7 @@ const tones: AvatarTone[] = ["lilac", "sand", "violet", "plum"];
 
 export default function SignUpPage() {
     const router = useRouter();
-    const { departments, people, refreshData, loading } = useAppState();
+    const { departments, people, loading } = useAppState();
     const [values, setValues] = useState<SignUpValues>({
         name: "",
         email: "",
@@ -57,6 +57,7 @@ export default function SignUpPage() {
                 departmentId: dept?.id,
                 avatarColor: tones[people.length % tones.length],
                 notifications: true,
+                callbackURL: `${window.location.origin}/workspace`,
             });
 
             if (result.error) {
@@ -64,8 +65,7 @@ export default function SignUpPage() {
                 return;
             }
 
-            await refreshData();
-            router.push(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
+            router.replace(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to create account.");
         } finally {

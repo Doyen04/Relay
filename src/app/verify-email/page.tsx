@@ -55,7 +55,7 @@ function VerifyEmailContent() {
         try {
             const result = await authClient.sendVerificationEmail({
                 email,
-                callbackURL: `${window.location.origin}/sign-in`,
+                callbackURL: `${window.location.origin}/workspace`,
             });
             if (result.error) {
                 setError(result.error.message ?? "Could not resend verification email.");
@@ -98,7 +98,7 @@ function VerifyEmailContent() {
                                 "Confirming your verification link."
                             ) : email ? (
                                 <>
-                                    We sent a verification link to{" "}
+                                    Check your inbox for the verification link sent to{" "}
                                     <span className="font-medium text-ink">{email}</span>.
                                 </>
                             ) : (
