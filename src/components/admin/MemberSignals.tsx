@@ -64,3 +64,4 @@ export default function MemberSignals({ person, compact = false }: Props) {
         </div>
     );
 }
+
