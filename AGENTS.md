@@ -38,7 +38,7 @@ Use Tailwind utility classes in JSX. Global styles and Tailwind v4 theme customi
 - `user.isAdmin` is a separate permission that controls access to the admin dashboard. A person can be an IT member or department head and also have admin access.
 - Keep the two fields independent when editing users. Granting or revoking admin access must not change their department or organizational role.
 - Assigning a department head changes the selected person's `role` to `Department head`, or to `Top head` for a top-level department, and assigns them to that department. It does not change `isAdmin`.
-- The legacy `ADMINISTRATOR` Prisma enum value exists for migration/backward compatibility only. Do not use it for new application logic; use `isAdmin` for dashboard authorization.
+- The legacy `Administrator` role appears only in historical database migrations. Do not add it to the Prisma schema or application logic; use `isAdmin` for dashboard authorization.
 - Users sign in through the normal flow to `/workspace`; `/admin` is a separate dashboard route.
 
 ## Code quality
