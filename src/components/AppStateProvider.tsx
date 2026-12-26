@@ -32,6 +32,7 @@ type UpdateUserPayload = {
     bio?: string | null;
     department?: string;
     role?: Role;
+    isAdmin?: boolean;
     notifications?: boolean;
     online?: boolean;
     avatarColor?: AvatarTone;

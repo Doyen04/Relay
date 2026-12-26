@@ -52,8 +52,7 @@ export default function SignInPage() {
                 router.replace(next);
                 return;
             }
-            const role = result.data?.user?.role;
-            router.replace(role === "ADMINISTRATOR" ? "/admin" : "/workspace");
+            router.replace("/workspace");
         } catch (err) {
             setError(err instanceof Error ? err.message : "Unable to sign in.");
         } finally {

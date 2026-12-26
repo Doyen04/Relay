@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const roleSchema = z.enum(["Top head", "Department head", "Member", "Administrator"]);
+export const roleSchema = z.enum(["Top head", "Department head", "Member"]);
 
 export const avatarToneSchema = z.enum(["lilac", "sand", "violet", "plum"]);
 
@@ -67,6 +67,20 @@ export const adminCreateUserSchema = z.object({
     avatarImage: z.string().optional(),
 });
 
+export const selfUpdateUserSchema = z
+    .object({
+        name: z.string().trim().min(1).max(120).optional(),
+        email: z.email("Enter a valid work email.").optional(),
+        bio: z.string().trim().max(500).nullable().optional(),
+        notifications: z.boolean().optional(),
+        online: z.boolean().optional(),
+        avatarColor: avatarToneSchema.optional(),
+        avatarImage: z.string().nullable().optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+        message: "Provide at least one field to update.",
+    });
+
 export const adminUpdateUserSchema = z
     .object({
         name: z.string().trim().min(1).max(120).optional(),
@@ -75,6 +89,7 @@ export const adminUpdateUserSchema = z
         bio: z.string().trim().max(500).nullable().optional(),
         department: z.string().trim().min(1).optional(),
         role: roleSchema.optional(),
+        isAdmin: z.boolean().optional(),
         notifications: z.boolean().optional(),
         online: z.boolean().optional(),
         avatarColor: avatarToneSchema.optional(),

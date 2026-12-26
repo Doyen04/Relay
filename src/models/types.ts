@@ -1,10 +1,11 @@
-export type Role = "Top head" | "Department head" | "Member" | "Administrator";
+export type Role = "Top head" | "Department head" | "Member";
 
 export type Person = {
     id: string;
     name: string;
     department: string;
     role: Role;
+    isAdmin: boolean;
     notifications: boolean;
     online: boolean;
     email?: string;

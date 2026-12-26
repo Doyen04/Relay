@@ -25,14 +25,14 @@ type Props = {
 export default function AdminView({ person, people, notify }: Props) {
     const { departments, createUser, updateUser, deleteUser, assignHead } = useAppState();
     const [tab, setTab] = useState<AdminTab>("users");
-    const [department, setDepartment] = useState("Operations");
+    const [department, setDepartment] = useState("IT");
     const [detail, setDetail] = useState(false);
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<Person | null>(null);
     const [removing, setRemoving] = useState<Person | null>(null);
 
     const tree = departmentTree(departments);
-    const members = people.filter((p) => p.department === department && p.role !== "Administrator");
+    const members = people.filter((p) => p.department === department);
     const head = members.find(isHead);
     const parent = parentOf(department, departments);
     const existingEmails = people
@@ -74,6 +74,7 @@ export default function AdminView({ person, people, notify }: Props) {
                 title: draft.title || null,
                 department: draft.department,
                 role: target.id === person.id ? target.role : draft.role,
+                isAdmin: target.id === person.id ? target.isAdmin : draft.isAdmin,
                 notifications: draft.notifications,
             });
             setEditing(null);

@@ -28,6 +28,7 @@ const userSeeds: Array<{
     bio: string;
     departmentId: string;
     role: Role;
+    isAdmin?: boolean;
     notifications: boolean;
     online: boolean;
     avatarColor: AvatarTone;
@@ -157,7 +158,8 @@ const userSeeds: Array<{
         title: "Workspace Administrator",
         bio: "Keeping Relay running for everyone.",
         departmentId: "executive",
-        role: Role.ADMINISTRATOR,
+        role: Role.MEMBER,
+        isAdmin: true,
         notifications: true,
         online: true,
         avatarColor: "plum",
@@ -342,6 +344,7 @@ async function main() {
                 bio: user.bio,
                 departmentId: user.departmentId,
                 role: user.role,
+                isAdmin: user.isAdmin ?? false,
                 notifications: user.notifications,
                 online: user.online,
                 avatarColor: user.avatarColor,

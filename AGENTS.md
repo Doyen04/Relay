@@ -1,6 +1,4 @@
-# figma-make-app
 
-React + Vite + Tailwind CSS project running inside Figma Make.
 
 This file is supplied as project instructions at the start of each task. Do not reread it before opening source.
 

@@ -10,14 +10,20 @@ const railButton =
 export default function WorkspaceNavRail({
     person,
     isAdmin,
+    view,
     unread,
+    onOpenWorkspace,
+    onOpenAdmin,
     onNotify,
     onSettings,
     onSignOut,
 }: {
     person: Person;
     isAdmin: boolean;
+    view: "chat" | "admin";
     unread: number;
+    onOpenWorkspace: () => void;
+    onOpenAdmin: () => void;
     onNotify: () => void;
     onSettings: () => void;
     onSignOut: () => void;
@@ -34,15 +40,16 @@ export default function WorkspaceNavRail({
                 <Icon name="layers" size={22} />
                 <span className="sr-only">Relay</span>
             </span>
-            <span
-                className="relative grid size-11 place-items-center rounded-full bg-white text-violet"
-                title={isAdmin ? "Administration" : "Chats"}
+            <button
+                type="button"
+                aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}
+                aria-current={view === "chat" ? "page" : undefined}
+                title="Messages"
+                className={`${railButton} relative ${view === "chat" ? "bg-white text-violet hover:bg-white" : ""}`}
+                onClick={onOpenWorkspace}
             >
-                <Icon name={isAdmin ? "org" : "chat"} />
-                <span className="sr-only">
-                    {isAdmin ? "Administration" : `Chats${unread ? `, ${unread} unread` : ""}`}
-                </span>
-                {!isAdmin && unread > 0 && (
+                <Icon name="chat" />
+                {unread > 0 && (
                     <span
                         aria-hidden="true"
                         className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-violet bg-cream px-1 text-[10px] font-bold text-ink"
@@ -50,8 +57,20 @@ export default function WorkspaceNavRail({
                         {unread}
                     </span>
                 )}
-            </span>
-            {!isAdmin && (
+            </button>
+            {isAdmin && (
+                <button
+                    type="button"
+                    aria-label="Admin dashboard"
+                    aria-current={view === "admin" ? "page" : undefined}
+                    title="Admin dashboard"
+                    className={`${railButton} ${view === "admin" ? "bg-white text-violet hover:bg-white" : ""}`}
+                    onClick={onOpenAdmin}
+                >
+                    <Icon name="org" />
+                </button>
+            )}
+            {view === "chat" && (
                 <button
                     aria-label={`Notifications ${person.notifications ? "on" : "off"}. Open notification settings`}
                     title="Notifications"

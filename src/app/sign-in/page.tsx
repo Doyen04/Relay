@@ -12,7 +12,7 @@ export default function Page() {
     const person = people.find((p) => p.id === user);
 
     useEffect(() => {
-        if (person) router.replace(routeFor(person.role));
+        if (person) router.replace(routeFor());
     }, [person, router]);
 
     return (

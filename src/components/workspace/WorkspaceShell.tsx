@@ -17,6 +17,8 @@ type Props = {
     messages: Message[];
     setMessages: Dispatch<SetStateAction<Message[]>>;
     onSettings: () => void;
+    onOpenWorkspace: () => void;
+    onOpenAdmin: () => void;
     signOut: () => void;
 };
 const NOTICE_KEY = "relay-notification-prompt";
@@ -29,13 +31,15 @@ export default function WorkspaceShell({
     messages,
     setMessages,
     onSettings,
+    onOpenWorkspace,
+    onOpenAdmin,
     signOut,
 }: Props) {
-    const isAdmin = person.role === "Administrator";
+    const isAdmin = person.isAdmin;
     const [toast, setToast] = useState("");
     const [askNotify, setAskNotify] = useState(
         () =>
-            !isAdmin &&
+            view === "chat" &&
             (typeof window === "undefined" ? true : !sessionStorage.getItem(NOTICE_KEY)),
     );
     const unread = messages.filter((m) => m.to.some((r) => r.id === person.id && !r.read)).length;
@@ -89,7 +93,10 @@ export default function WorkspaceShell({
             <WorkspaceNavRail
                 person={person}
                 isAdmin={isAdmin}
+                view={view}
                 unread={unread}
+                onOpenWorkspace={onOpenWorkspace}
+                onOpenAdmin={onOpenAdmin}
                 onNotify={() => setAskNotify(true)}
                 onSettings={onSettings}
                 onSignOut={signOut}

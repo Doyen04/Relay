@@ -14,10 +14,10 @@ export default function Page() {
     useEffect(() => {
         if (sessionPending || loading) return;
         if (!user || !person) router.replace("/sign-in");
-        else if (person.role !== "Administrator") router.replace("/workspace");
+        else if (!person.isAdmin) router.replace("/workspace");
     }, [sessionPending, loading, user, person, router]);
 
-    if (sessionPending || loading || !person || person.role !== "Administrator") return null;
+    if (sessionPending || loading || !person || !person.isAdmin) return null;
 
     async function exit() {
         await signOut();
@@ -34,6 +34,8 @@ export default function Page() {
             messages={messages}
             setMessages={setMessages}
             onSettings={() => router.push("/settings")}
+            onOpenWorkspace={() => router.push("/workspace")}
+            onOpenAdmin={() => router.push("/admin")}
             signOut={exit}
         />
     );

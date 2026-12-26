@@ -21,14 +21,13 @@ export const ROLE_FROM_DB: Record<DbRole, Role> = {
     TOP_HEAD: "Top head",
     DEPARTMENT_HEAD: "Department head",
     MEMBER: "Member",
-    ADMINISTRATOR: "Administrator",
+    ADMINISTRATOR: "Member",
 };
 
 export const ROLE_TO_DB: Record<Role, DbRole> = {
     "Top head": "TOP_HEAD",
     "Department head": "DEPARTMENT_HEAD",
     Member: "MEMBER",
-    Administrator: "ADMINISTRATOR",
 };
 
 export function mapDepartments(rows: DbDepartment[]): Department[] {
@@ -46,6 +45,7 @@ export function mapPerson(row: DbUser & { department?: DbDepartment | null }): P
         name: row.name,
         department: row.department?.name ?? "",
         role: ROLE_FROM_DB[row.role],
+        isAdmin: row.isAdmin || row.role === "ADMINISTRATOR",
         notifications: row.notifications,
         online: row.online,
         email: row.email,

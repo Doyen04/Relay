@@ -156,6 +156,7 @@ export async function updateUserInDb(
         bio?: string | null;
         department?: string;
         role?: Role;
+        isAdmin?: boolean;
         notifications?: boolean;
         online?: boolean;
         avatarColor?: AvatarTone;
@@ -173,6 +174,7 @@ export async function updateUserInDb(
             ...(input.bio !== undefined ? { bio: input.bio?.trim() || null } : {}),
             ...(departmentId !== undefined ? { departmentId } : {}),
             ...(input.role !== undefined ? { role: ROLE_TO_DB[input.role] } : {}),
+            ...(input.isAdmin !== undefined ? { isAdmin: input.isAdmin } : {}),
             ...(input.notifications !== undefined ? { notifications: input.notifications } : {}),
             ...(input.online !== undefined ? { online: input.online, lastSeenAt: new Date() } : {}),
             ...(input.avatarColor !== undefined

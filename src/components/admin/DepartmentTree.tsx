@@ -16,9 +16,7 @@ export default function DepartmentTree({ tree, people, selected, onSelect }: Pro
         <ul className="mt-4 min-h-0 flex-1 overflow-y-auto px-3 pb-2">
             {tree.map((d) => {
                 const deptHead = people.find((p) => p.department === d.name && isHead(p));
-                const count = people.filter(
-                    (p) => p.department === d.name && p.role !== "Administrator",
-                ).length;
+                const count = people.filter((p) => p.department === d.name).length;
                 return (
                     <DepartmentTreeItem
                         key={d.name}

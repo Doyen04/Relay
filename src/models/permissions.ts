@@ -2,7 +2,7 @@ import { parentOf } from "./organization";
 import type { Department, Person } from "./types";
 
 export function canSend(sender: Person, recipient: Person, departments: Department[]): boolean {
-    if (sender.id === recipient.id || recipient.role === "Administrator") return false;
+    if (sender.id === recipient.id) return false;
     if (sender.role === "Top head") return recipient.role === "Department head";
     if (sender.role === "Member") return sender.department === recipient.department;
     if (sender.role !== "Department head") return false;

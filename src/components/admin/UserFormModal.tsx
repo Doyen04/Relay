@@ -5,7 +5,7 @@ import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
 import type { Department, Person, Role } from "@/models/types";
 
-const roleOptions: Role[] = ["Member", "Department head", "Top head", "Administrator"];
+const roleOptions: Role[] = ["Member", "Department head", "Top head"];
 
 const inputClass =
     "h-11 w-full rounded-[10px] border border-[#d9d0e1] bg-white px-3.5 text-[14px] text-ink placeholder:text-[#7a7284] shadow-[0_1px_2px_rgba(41,24,62,0.03)] transition-colors hover:border-[#b7a9c6] focus:border-violet focus:outline-none focus:ring-3 focus:ring-violet/12";
@@ -18,6 +18,7 @@ export type UserDraft = {
     title: string;
     department: string;
     role: Role;
+    isAdmin: boolean;
     notifications: boolean;
 };
 
@@ -50,6 +51,7 @@ export default function UserFormModal({
             departments.find((department) => department.parent)?.name ??
             "",
         role: initial?.role ?? "Member",
+        isAdmin: initial?.isAdmin ?? false,
         notifications: initial?.notifications ?? true,
     }));
     const [error, setError] = useState("");
@@ -164,6 +166,32 @@ export default function UserFormModal({
                         />
                     </div>
                 </div>
+
+                {mode === "edit" && (
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-[#faf8fc] px-3.5 py-3">
+                        <span>
+                            <span className="block text-[13px] font-medium text-ink">
+                                Admin dashboard access
+                            </span>
+                            <span className="mt-0.5 block text-[12px] text-[#655d6e]">
+                                Messaging and department role stay unchanged.
+                            </span>
+                        </span>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-label="Admin dashboard access"
+                            aria-checked={draft.isAdmin}
+                            disabled={isSelf}
+                            onClick={() => update({ isAdmin: !draft.isAdmin })}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${draft.isAdmin ? "bg-violet" : "bg-[#d5cbde]"}`}
+                        >
+                            <span
+                                className={`inline-block size-4 rounded-full bg-white shadow-xs transition-transform ${draft.isAdmin ? "translate-x-6" : "translate-x-1"}`}
+                            />
+                        </button>
+                    </label>
+                )}
 
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-[#faf8fc] px-3.5 py-3">
                     <span className="text-[13px] font-medium text-ink">Notifications enabled</span>

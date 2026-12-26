@@ -1,11 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createUserInDb, getPeople } from "@/lib/db";
+import { requireAdmin } from "@/lib/authorization";
 import { adminCreateUserSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
+
     try {
         const people = await getPeople();
         return NextResponse.json(people);
@@ -16,6 +20,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
+
     const body = await request.json().catch(() => null);
     const parsed = adminCreateUserSchema.safeParse(body);
 

@@ -12,11 +12,10 @@ const roleFilterOptions = [
     { value: "Top head", label: "Top head" },
     { value: "Department head", label: "Department head" },
     { value: "Member", label: "Member" },
-    { value: "Administrator", label: "Administrator" },
+    { value: "admin-access", label: "Admin access" },
 ];
 
 function roleBadgeClass(role: Role) {
-    if (role === "Administrator") return "bg-plum text-cream";
     if (role === "Top head" || role === "Department head") return "bg-violet text-white";
     return "bg-lilac text-plum";
 }
@@ -68,7 +67,7 @@ export default function UsersPanel({
         const needle = query.trim().toLowerCase();
         return people.filter((p) => {
             if (department && p.department !== department) return false;
-            if (role && p.role !== role) return false;
+            if (role === "admin-access" ? !p.isAdmin : role && p.role !== role) return false;
             if (!needle) return true;
             return (
                 p.name.toLowerCase().includes(needle) ||
@@ -232,11 +231,18 @@ export default function UsersPanel({
                                                     {user.department}
                                                 </td>
                                                 <td className="px-3 py-3">
-                                                    <span
-                                                        className={`inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap ${roleBadgeClass(user.role)}`}
-                                                    >
-                                                        {user.role}
-                                                    </span>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        <span
+                                                            className={`inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap ${roleBadgeClass(user.role)}`}
+                                                        >
+                                                            {user.role}
+                                                        </span>
+                                                        {user.isAdmin && (
+                                                            <span className="inline-flex rounded-full bg-plum px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap text-cream">
+                                                                Admin access
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </td>
                                                 <td className="px-3 py-3">
                                                     <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#5f5768]">

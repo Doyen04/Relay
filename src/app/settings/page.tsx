@@ -185,7 +185,7 @@ export default function Page() {
                         aria-label="Back"
                         title="Back"
                         className={iconButton}
-                        onClick={() => router.push(routeFor(person.role))}
+                        onClick={() => router.push(routeFor())}
                     >
                         <Icon name="back" />
                     </button>

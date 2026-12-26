@@ -80,6 +80,12 @@ export const auth = betterAuth({
                 defaultValue: "MEMBER",
                 input: false,
             },
+            isAdmin: {
+                type: "boolean",
+                required: false,
+                defaultValue: false,
+                input: false,
+            },
             notifications: {
                 type: "boolean",
                 required: false,

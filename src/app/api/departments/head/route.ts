@@ -1,10 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assignDepartmentHeadInDb } from "@/lib/db";
+import { requireAdmin } from "@/lib/authorization";
 import { assignDepartmentHeadSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
+
     const body = await request.json().catch(() => null);
     const parsed = assignDepartmentHeadSchema.safeParse(body);
 
