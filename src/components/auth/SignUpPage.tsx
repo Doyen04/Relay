@@ -15,7 +15,7 @@ const tones: AvatarTone[] = ["lilac", "sand", "violet", "plum"];
 
 export default function SignUpPage() {
     const router = useRouter();
-    const { departments, people, refreshData } = useAppState();
+    const { departments, people, refreshData, loading } = useAppState();
     const [values, setValues] = useState<SignUpValues>({
         name: "",
         email: "",
@@ -86,6 +86,7 @@ export default function SignUpPage() {
         >
             <SignUpForm
                 departments={departments}
+                departmentsLoading={loading}
                 values={values}
                 onChange={update}
                 visible={visible}

@@ -10,7 +10,7 @@ export default function DepartmentHeadSelect({ members, head, onAssign }: Props)
         <Select
             id="department-head"
             value={head?.id ?? ""}
-            onChange={onAssign}
+            onChangeAction={onAssign}
             placeholder="Choose a head"
             options={members.map((p) => ({ value: p.id, label: p.name }))}
             className="max-w-sm"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { field } from "@/styles/ui-classes";
 
@@ -13,26 +14,40 @@ export type SelectOption = {
 type Props = {
     id?: string;
     value: string;
-    onChange: (value: string) => void;
+    onChangeAction: (value: string) => void;
     options: SelectOption[];
     placeholder?: string;
     icon?: IconName;
     required?: boolean;
     disabled?: boolean;
+    loading?: boolean;
+    loadingLabel?: string;
+    emptyLabel?: string;
     className?: string;
     triggerClassName?: string;
     "aria-label"?: string;
 };
 
+type MenuPosition = {
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+};
+
 export default function Select({
     id,
     value,
-    onChange,
+    onChangeAction,
     options,
     placeholder = "Select an option",
     icon,
     required,
     disabled,
+    loading = false,
+    loadingLabel = "Loading options…",
+    emptyLabel = "No options available",
     className = "",
     triggerClassName,
     "aria-label": ariaLabel,
@@ -41,34 +56,70 @@ export default function Select({
     const listboxId = `${generatedId}-listbox`;
     const triggerRef = useRef<HTMLButtonElement>(null);
     const rootRef = useRef<HTMLDivElement>(null);
+    const menuRef = useRef<HTMLUListElement>(null);
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(() =>
         Math.max(
             0,
-            options.findIndex((o) => o.value === value),
+            options.findIndex((option) => option.value === value),
         ),
     );
-
-    const selected = options.find((o) => o.value === value);
+    const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+    const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
+    const selected = options.find((option) => option.value === value);
 
     useEffect(() => {
         if (!open) return;
-        function handlePointerDown(event: MouseEvent) {
-            if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+
+        const dialog = rootRef.current?.closest("dialog");
+        setPortalTarget(dialog ?? document.body);
+
+        function updatePosition() {
+            const trigger = triggerRef.current;
+            if (!trigger) return;
+            const rect = trigger.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom - 8;
+            const spaceAbove = rect.top - 8;
+            const estimatedHeight = Math.min(224, options.length * 40 + 8);
+            const opensUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+            const availableSpace = opensUp ? spaceAbove : spaceBelow;
+
+            setMenuPosition({
+                ...(opensUp
+                    ? { bottom: window.innerHeight - rect.top + 6 }
+                    : { top: rect.bottom + 6 }),
+                left: rect.left,
+                width: rect.width,
+                maxHeight: Math.max(96, Math.min(224, availableSpace)),
+            });
         }
+
+        function handlePointerDown(event: MouseEvent) {
+            const target = event.target as Node;
+            if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+            setOpen(false);
+        }
+
+        updatePosition();
         document.addEventListener("mousedown", handlePointerDown);
-        return () => document.removeEventListener("mousedown", handlePointerDown);
-    }, [open]);
+        window.addEventListener("resize", updatePosition);
+        window.addEventListener("scroll", updatePosition, true);
+        return () => {
+            document.removeEventListener("mousedown", handlePointerDown);
+            window.removeEventListener("resize", updatePosition);
+            window.removeEventListener("scroll", updatePosition, true);
+        };
+    }, [open, options.length]);
 
     function openMenu() {
-        if (disabled || options.length === 0) return;
-        const currentIndex = options.findIndex((o) => o.value === value);
+        if (disabled) return;
+        const currentIndex = options.findIndex((option) => option.value === value);
         setActiveIndex(currentIndex >= 0 ? currentIndex : 0);
         setOpen(true);
     }
 
     function selectOption(option: SelectOption) {
-        onChange(option.value);
+        onChangeAction(option.value);
         setOpen(false);
         triggerRef.current?.focus();
     }
@@ -76,12 +127,7 @@ export default function Select({
     function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
         if (disabled) return;
         if (!open) {
-            if (
-                event.key === "ArrowDown" ||
-                event.key === "ArrowUp" ||
-                event.key === "Enter" ||
-                event.key === " "
-            ) {
+            if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
                 event.preventDefault();
                 openMenu();
             }
@@ -98,19 +144,23 @@ export default function Select({
                 break;
             case "ArrowDown":
                 event.preventDefault();
-                setActiveIndex((index) => (index + 1) % options.length);
+                if (options.length > 0) {
+                    setActiveIndex((index) => (index + 1) % options.length);
+                }
                 break;
             case "ArrowUp":
                 event.preventDefault();
-                setActiveIndex((index) => (index - 1 + options.length) % options.length);
+                if (options.length > 0) {
+                    setActiveIndex((index) => (index - 1 + options.length) % options.length);
+                }
                 break;
             case "Home":
                 event.preventDefault();
-                setActiveIndex(0);
+                if (options.length > 0) setActiveIndex(0);
                 break;
             case "End":
                 event.preventDefault();
-                setActiveIndex(options.length - 1);
+                if (options.length > 0) setActiveIndex(options.length - 1);
                 break;
             case "Enter":
             case " ":
@@ -121,76 +171,111 @@ export default function Select({
     }
 
     const activeOption = open ? options[activeIndex] : undefined;
+    const menu =
+        open && portalTarget && menuPosition
+            ? createPortal(
+                  <ul
+                      ref={menuRef}
+                      id={listboxId}
+                      role="listbox"
+                      tabIndex={-1}
+                      style={{
+                          position: "fixed",
+                          top: menuPosition.top,
+                          bottom: menuPosition.bottom,
+                          left: menuPosition.left,
+                          width: menuPosition.width,
+                          maxHeight: menuPosition.maxHeight,
+                          zIndex: 1000,
+                      }}
+                      className="overflow-auto rounded-xl border border-[#d9d0e1] bg-white p-1 shadow-[0_12px_32px_-12px_rgba(41,24,62,0.18)]"
+                  >
+                      {options.length === 0 ? (
+                          <li
+                              role="status"
+                              aria-live="polite"
+                              className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#655d6e]"
+                          >
+                              {loading ? (
+                                  <>
+                                      <span className="size-3.5 animate-spin rounded-full border-2 border-[#d9d0e1] border-t-violet" />
+                                      {loadingLabel}
+                                  </>
+                              ) : (
+                                  emptyLabel
+                              )}
+                          </li>
+                      ) : (
+                          options.map((option, index) => {
+                              const isSelected = option.value === value;
+                              const isActive = index === activeIndex;
+                              return (
+                                  <li
+                                      key={option.value}
+                                      id={`${generatedId}-option-${index}`}
+                                      style={{ animationDelay: `${index * 36}ms` }}
+                                      role="option"
+                                      aria-selected={isSelected}
+                                      onMouseEnter={() => setActiveIndex(index)}
+                                      onMouseDown={(event) => {
+                                          event.preventDefault();
+                                          selectOption(option);
+                                      }}
+                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors ${isSelected ? "bg-lilac/70 font-medium text-ink" : isActive ? "bg-[#f5f1f9] text-ink" : "text-ink"} dropdown-option-enter`}
+                                  >
+                                      <span className="min-w-0 truncate">{option.label}</span>
+                                      {isSelected && (
+                                          <span className="shrink-0 text-violet">
+                                              <Icon name="check" size={16} />
+                                          </span>
+                                      )}
+                                  </li>
+                              );
+                          })
+                      )}
+                  </ul>,
+                  portalTarget,
+              )
+            : null;
 
     return (
-        <div ref={rootRef} className={`relative ${className}`}>
-            <button
-                ref={triggerRef}
-                id={id}
-                type="button"
-                role="combobox"
-                aria-label={ariaLabel}
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                aria-controls={listboxId}
-                aria-required={required}
-                aria-activedescendant={
-                    activeOption ? `${generatedId}-option-${activeIndex}` : undefined
-                }
-                disabled={disabled}
-                onClick={() => (open ? setOpen(false) : openMenu())}
-                onKeyDown={handleKeyDown}
-                className={`${triggerClassName ?? field} flex cursor-pointer items-center justify-between gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${icon ? "!pl-10" : ""} ${open ? "border-violet ring-3 ring-violet/12" : ""}`}
-            >
-                {icon && (
-                    <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">
-                        <Icon name={icon} size={18} />
+        <>
+            <div ref={rootRef} className={`relative ${className}`}>
+                <button
+                    ref={triggerRef}
+                    id={id}
+                    type="button"
+                    role="combobox"
+                    aria-label={ariaLabel}
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                    aria-controls={listboxId}
+                    aria-required={required}
+                    aria-busy={loading}
+                    aria-activedescendant={
+                        activeOption ? `${generatedId}-option-${activeIndex}` : undefined
+                    }
+                    disabled={disabled}
+                    onClick={() => (open ? setOpen(false) : openMenu())}
+                    onKeyDown={handleKeyDown}
+                    className={`${triggerClassName ?? field} flex cursor-pointer items-center justify-between gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${icon ? "pl-10!" : ""} ${open ? "border-violet ring-3 ring-violet/12" : ""}`}
+                >
+                    {icon && (
+                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">
+                            <Icon name={icon} size={18} />
+                        </span>
+                    )}
+                    <span className={`truncate ${selected ? "text-ink" : "text-placeholder"}`}>
+                        {selected ? selected.label : placeholder}
                     </span>
-                )}
-                <span className={`truncate ${selected ? "text-ink" : "text-placeholder"}`}>
-                    {selected ? selected.label : placeholder}
-                </span>
-                <span
-                    className={`shrink-0 text-muted transition-transform duration-150 ${open ? "rotate-180 text-violet" : ""}`}
-                >
-                    <Icon name="chevronDown" size={18} />
-                </span>
-            </button>
-
-            {open && (
-                <ul
-                    id={listboxId}
-                    role="listbox"
-                    tabIndex={-1}
-                    className="absolute right-0 left-0 z-30 mt-1.5 max-h-56 overflow-auto rounded-xl border border-[#d9d0e1] bg-white p-1 shadow-[0_12px_32px_-12px_rgba(41,24,62,0.18)]"
-                >
-                    {options.map((option, index) => {
-                        const isSelected = option.value === value;
-                        const isActive = index === activeIndex;
-                        return (
-                            <li
-                                key={option.value}
-                                id={`${generatedId}-option-${index}`}
-                                role="option"
-                                aria-selected={isSelected}
-                                onMouseEnter={() => setActiveIndex(index)}
-                                onMouseDown={(event) => {
-                                    event.preventDefault();
-                                    selectOption(option);
-                                }}
-                                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors ${isSelected ? "bg-lilac/70 font-medium text-ink" : isActive ? "bg-[#f5f1f9] text-ink" : "text-ink"}`}
-                            >
-                                <span className="min-w-0 truncate">{option.label}</span>
-                                {isSelected && (
-                                    <span className="shrink-0 text-violet">
-                                        <Icon name="check" size={16} />
-                                    </span>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
-        </div>
+                    <span
+                        className={`shrink-0 text-muted transition-transform duration-150 ${open ? "rotate-180 text-violet" : ""}`}
+                    >
+                        <Icon name="chevronDown" size={18} />
+                    </span>
+                </button>
+            </div>
+            {menu}
+        </>
     );
 }

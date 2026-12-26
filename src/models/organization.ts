@@ -38,7 +38,7 @@ export function assignDepartmentHead(
     departmentName: string,
     userId: string,
 ): Person[] {
-    const role = departmentName === "Executive" ? "Top head" : "Department head";
+    const role = departmentName === "Church Administration" ? "Top head" : "Department head";
     const head = people.find((p) => p.department === departmentName && isHead(p));
     return people.map((p) =>
         p.id === userId ? { ...p, role } : p.id === head?.id ? { ...p, role: "Member" } : p,

@@ -54,7 +54,7 @@ export default function DepartmentDetail({
                             htmlFor="department-head"
                             className="mb-3 block text-[13.5px] font-semibold text-ink"
                         >
-                            {department === "Executive" ? "Top head" : "Department head"}
+                            {parent ? "Department head" : "Top head"}
                         </label>
                         <DepartmentHeadSelect members={members} head={head} onAssign={onAssign} />
                     </div>

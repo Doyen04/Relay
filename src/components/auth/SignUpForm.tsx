@@ -15,6 +15,7 @@ export type SignUpValues = {
 
 export default function SignUpForm({
     departments,
+    departmentsLoading,
     values,
     onChange,
     visible,
@@ -24,6 +25,7 @@ export default function SignUpForm({
     onSubmit,
 }: {
     departments: Department[];
+    departmentsLoading: boolean;
     values: SignUpValues;
     onChange: (patch: Partial<SignUpValues>) => void;
     visible: boolean;
@@ -57,6 +59,7 @@ export default function SignUpForm({
                     </label>
                     <input
                         id="name"
+                        name="name"
                         type="text"
                         autoComplete="name"
                         required
@@ -73,6 +76,7 @@ export default function SignUpForm({
                     </label>
                     <input
                         id="email"
+                        name="email"
                         type="email"
                         autoComplete="email"
                         required
@@ -90,10 +94,13 @@ export default function SignUpForm({
                     <Select
                         id="department"
                         required
+                        loading={departmentsLoading}
+                        loadingLabel="Loading departments…"
+                        emptyLabel="No departments available"
                         placeholder="Select department"
                         triggerClassName={authInput}
                         value={values.department}
-                        onChange={(department) => onChange({ department })}
+                        onChangeAction={(department) => onChange({ department })}
                         options={departments.map((department) => ({
                             value: department.name,
                             label: department.name,
@@ -115,6 +122,7 @@ export default function SignUpForm({
                     <div className="relative">
                         <input
                             id="password"
+                            name="password"
                             type={visible ? "text" : "password"}
                             autoComplete="new-password"
                             required

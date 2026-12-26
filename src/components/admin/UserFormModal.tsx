@@ -44,7 +44,11 @@ export default function UserFormModal({
         name: initial?.name ?? "",
         email: initial?.email ?? "",
         title: initial?.title ?? "",
-        department: initial?.department ?? departments[0]?.name ?? "Operations",
+        department:
+            initial?.department ??
+            departments.find((department) => department.name === "Operations")?.name ??
+            departments.find((department) => department.parent)?.name ??
+            "",
         role: initial?.role ?? "Member",
         notifications: initial?.notifications ?? true,
     }));
@@ -140,7 +144,7 @@ export default function UserFormModal({
                             id="user-department"
                             required
                             value={draft.department}
-                            onChange={(department) => update({ department })}
+                            onChangeAction={(department) => update({ department })}
                             triggerClassName={inputClass}
                             options={departments.map((d) => ({ value: d.name, label: d.name }))}
                         />
@@ -154,7 +158,7 @@ export default function UserFormModal({
                             required
                             disabled={isSelf}
                             value={draft.role}
-                            onChange={(role) => update({ role: role as Role })}
+                            onChangeAction={(role) => update({ role: role as Role })}
                             triggerClassName={inputClass}
                             options={roleOptions.map((role) => ({ value: role, label: role }))}
                         />

@@ -2,7 +2,29 @@ import { ROLE_TO_DB, mapDepartments, mapMessage, mapPerson, toDbAvatarTone } fro
 import { prisma } from "@/lib/prisma";
 import type { AvatarTone, Department, Message, Person, Role } from "@/models/types";
 
+const defaultDepartments = [
+    { id: "executive", name: "Church Administration", parentId: null },
+    { id: "it", name: "IT", parentId: "executive" },
+    { id: "music", name: "Music", parentId: "executive" },
+    { id: "operations", name: "Operations", parentId: "executive" },
+    { id: "logistics", name: "Logistics", parentId: "operations" },
+    { id: "people", name: "People", parentId: "executive" },
+];
+
+async function ensureDefaultDepartments() {
+    if ((await prisma.department.count()) > 0) return;
+
+    for (const department of defaultDepartments) {
+        await prisma.department.upsert({
+            where: { id: department.id },
+            update: {},
+            create: department,
+        });
+    }
+}
+
 export async function getDepartments(): Promise<Department[]> {
+    await ensureDefaultDepartments();
     const rows = await prisma.department.findMany({
         orderBy: { name: "asc" },
     });
@@ -58,7 +80,7 @@ export async function assignDepartmentHeadInDb(departmentName: string, userId: s
         throw new Error(`Department "${departmentName}" not found.`);
     }
 
-    const nextRole = department.name === "Executive" ? "TOP_HEAD" : "DEPARTMENT_HEAD";
+    const nextRole = department.parentId === null ? "TOP_HEAD" : "DEPARTMENT_HEAD";
 
     await prisma.$transaction(async (tx) => {
         await tx.user.updateMany({

@@ -122,7 +122,7 @@ export default function UsersPanel({
                         <Select
                             aria-label="Filter by department"
                             value={department}
-                            onChange={setDepartment}
+                            onChangeAction={setDepartment}
                             placeholder="All departments"
                             options={deptFilterOptions}
                             className="sm:w-44"
@@ -131,7 +131,7 @@ export default function UsersPanel({
                         <Select
                             aria-label="Filter by role"
                             value={role}
-                            onChange={setRole}
+                            onChangeAction={setRole}
                             placeholder="All roles"
                             options={roleFilterOptions}
                             className="sm:w-44"
