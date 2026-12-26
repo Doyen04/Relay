@@ -6,7 +6,10 @@ export type Person = {
     department: string;
     role: Role;
     isAdmin: boolean;
+    emailVerified: boolean;
+    webAppInstalled: boolean;
     notifications: boolean;
+    pushEnabled: boolean;
     online: boolean;
     email?: string;
     title?: string;

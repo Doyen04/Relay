@@ -5,12 +5,11 @@ import type { Message, Person } from "@/models/types";
 import { isAppleMobile } from "@/lib/browser";
 import { subscribeToWebPush } from "@/lib/push-client";
 import NotificationPromptDialog from "./NotificationPromptDialog";
-import RoleView from "./RoleView";
-import ToastRegion from "./ToastRegion";
+import ChatView from "@/components/chat/ChatView";
+import ToastRegion from "../ui/ToastRegion";
 import WorkspaceNavRail from "./WorkspaceNavRail";
 
 type Props = {
-    view: "chat" | "admin";
     person: Person;
     people: Person[];
     setPeople: Dispatch<SetStateAction<Person[]>>;
@@ -24,7 +23,6 @@ type Props = {
 const NOTICE_KEY = "relay-notification-prompt";
 
 export default function WorkspaceShell({
-    view,
     person,
     people,
     setPeople,
@@ -35,12 +33,9 @@ export default function WorkspaceShell({
     onOpenAdmin,
     signOut,
 }: Props) {
-    const isAdmin = person.isAdmin;
     const [toast, setToast] = useState("");
-    const [askNotify, setAskNotify] = useState(
-        () =>
-            view === "chat" &&
-            (typeof window === "undefined" ? true : !sessionStorage.getItem(NOTICE_KEY)),
+    const [askNotify, setAskNotify] = useState(() =>
+        typeof window === "undefined" ? true : !sessionStorage.getItem(NOTICE_KEY),
     );
     const unread = messages.filter((m) => m.to.some((r) => r.id === person.id && !r.read)).length;
     const appleMobile = isAppleMobile();
@@ -92,8 +87,7 @@ export default function WorkspaceShell({
         <div className="flex h-dvh overflow-hidden bg-white text-ink">
             <WorkspaceNavRail
                 person={person}
-                isAdmin={isAdmin}
-                view={view}
+                isAdmin={person.isAdmin}
                 unread={unread}
                 onOpenWorkspace={onOpenWorkspace}
                 onOpenAdmin={onOpenAdmin}
@@ -102,11 +96,9 @@ export default function WorkspaceShell({
                 onSignOut={signOut}
             />
 
-            <RoleView
-                view={view}
+            <ChatView
                 person={person}
                 people={people}
-                setPeople={setPeople}
                 messages={messages}
                 setMessages={setMessages}
                 notify={setToast}

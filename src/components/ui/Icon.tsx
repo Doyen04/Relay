@@ -16,6 +16,13 @@ const paths = {
             <path d="M12 8v4M6 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
         </>
     ),
+    chart: (
+        <>
+            <path d="M4 19V5m0 14h17" />
+            <path d="m7 15 4-4 3 2 5-6" />
+            <path d="M17 7h2v2" />
+        </>
+    ),
     compose: (
         <>
             <path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" />

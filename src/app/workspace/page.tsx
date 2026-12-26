@@ -26,7 +26,7 @@ export default function Page() {
     return (
         <WorkspaceShell
             key={person.id}
-            view="chat"
+
             person={person}
             people={people}
             setPeople={setPeople}

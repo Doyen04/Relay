@@ -33,7 +33,10 @@ export async function getDepartments(): Promise<Department[]> {
 
 export async function getPeople(): Promise<Person[]> {
     const rows = await prisma.user.findMany({
-        include: { department: true },
+        include: {
+            department: true,
+            pushSubscriptions: { select: { id: true } },
+        },
         orderBy: { name: "asc" },
     });
     return rows.map(mapPerson);
@@ -141,7 +144,10 @@ export async function createUserInDb(input: {
             avatarColor: toDbAvatarTone(input.avatarColor),
             image: input.avatarImage || null,
         },
-        include: { department: true },
+        include: {
+            department: true,
+            pushSubscriptions: { select: { id: true } },
+        },
     });
 
     return mapPerson(created);
@@ -182,7 +188,10 @@ export async function updateUserInDb(
                 : {}),
             ...(input.avatarImage !== undefined ? { image: input.avatarImage || null } : {}),
         },
-        include: { department: true },
+        include: {
+            department: true,
+            pushSubscriptions: { select: { id: true } },
+        },
     });
 
     return mapPerson(updated);

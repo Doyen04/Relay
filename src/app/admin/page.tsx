@@ -3,12 +3,11 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/components/AppStateProvider";
-import WorkspaceShell from "@/components/workspace/WorkspaceShell";
+import AdminView from "@/components/admin/AdminView";
 
 export default function Page() {
     const router = useRouter();
-    const { people, setPeople, messages, setMessages, user, sessionPending, loading, signOut } =
-        useAppState();
+    const { people, messages, user, sessionPending, loading } = useAppState();
     const person = people.find((p) => p.id === user);
 
     useEffect(() => {
@@ -19,24 +18,5 @@ export default function Page() {
 
     if (sessionPending || loading || !person || !person.isAdmin) return null;
 
-    async function exit() {
-        await signOut();
-        router.push("/sign-in");
-    }
-
-    return (
-        <WorkspaceShell
-            key={person.id}
-            view="admin"
-            person={person}
-            people={people}
-            setPeople={setPeople}
-            messages={messages}
-            setMessages={setMessages}
-            onSettings={() => router.push("/settings")}
-            onOpenWorkspace={() => router.push("/workspace")}
-            onOpenAdmin={() => router.push("/admin")}
-            signOut={exit}
-        />
-    );
+    return <AdminView key={person.id} person={person} people={people} messages={messages} />;
 }

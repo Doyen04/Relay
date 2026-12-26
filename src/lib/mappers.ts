@@ -38,14 +38,22 @@ export function mapDepartments(rows: DbDepartment[]): Department[] {
     }));
 }
 
-export function mapPerson(row: DbUser & { department?: DbDepartment | null }): Person {
+export function mapPerson(
+    row: DbUser & {
+        department?: DbDepartment | null;
+        pushSubscriptions?: Array<{ id: string }>;
+    },
+): Person {
     return {
         id: row.id,
         name: row.name,
         department: row.department?.name ?? "",
         role: ROLE_FROM_DB[row.role],
         isAdmin: row.isAdmin,
+        emailVerified: row.emailVerified,
+        webAppInstalled: row.webAppInstalledAt !== null,
         notifications: row.notifications,
+        pushEnabled: Boolean(row.pushSubscriptions?.length),
         online: row.online,
         email: row.email,
         title: row.title ?? undefined,

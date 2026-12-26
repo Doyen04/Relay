@@ -8,9 +8,9 @@ import type { Department, Person, Role } from "@/models/types";
 const roleOptions: Role[] = ["Member", "Department head", "Top head"];
 
 const inputClass =
-    "h-11 w-full rounded-[10px] border border-[#d9d0e1] bg-white px-3.5 text-[14px] text-ink placeholder:text-[#7a7284] shadow-[0_1px_2px_rgba(41,24,62,0.03)] transition-colors hover:border-[#b7a9c6] focus:border-violet focus:outline-none focus:ring-3 focus:ring-violet/12";
+    "h-10 w-full rounded-xl border border-line bg-white px-3 text-[12.5px] text-plum placeholder:text-placeholder transition-colors hover:border-lilac-line focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/15";
 
-const labelClass = "block text-[13px] font-medium text-ink";
+const labelClass = "block text-[13px] font-medium text-plum";
 
 export type UserDraft = {
     name: string;
@@ -90,7 +90,11 @@ export default function UserFormModal({
     }
 
     return (
-        <Modal title={mode === "create" ? "Add user" : "Edit user"} close={onClose}>
+        <Modal
+            variant="admin"
+            title={mode === "create" ? "Add member" : "Edit member"}
+            close={onClose}
+        >
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
@@ -147,6 +151,7 @@ export default function UserFormModal({
                             required
                             value={draft.department}
                             onChangeAction={(department) => update({ department })}
+                            variant="admin"
                             triggerClassName={inputClass}
                             options={departments.map((d) => ({ value: d.name, label: d.name }))}
                         />
@@ -161,6 +166,7 @@ export default function UserFormModal({
                             disabled={isSelf}
                             value={draft.role}
                             onChangeAction={(role) => update({ role: role as Role })}
+                            variant="admin"
                             triggerClassName={inputClass}
                             options={roleOptions.map((role) => ({ value: role, label: role }))}
                         />
@@ -168,12 +174,12 @@ export default function UserFormModal({
                 </div>
 
                 {mode === "edit" && (
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-[#faf8fc] px-3.5 py-3">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-cream-light px-3.5 py-3">
                         <span>
                             <span className="block text-[13px] font-medium text-ink">
                                 Admin dashboard access
                             </span>
-                            <span className="mt-0.5 block text-[12px] text-[#655d6e]">
+                            <span className="mt-0.5 block text-[12px] text-muted">
                                 Messaging and department role stay unchanged.
                             </span>
                         </span>
@@ -184,26 +190,26 @@ export default function UserFormModal({
                             aria-checked={draft.isAdmin}
                             disabled={isSelf}
                             onClick={() => update({ isAdmin: !draft.isAdmin })}
-                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${draft.isAdmin ? "bg-violet" : "bg-[#d5cbde]"}`}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${draft.isAdmin ? "bg-violet" : "bg-lilac-line"}`}
                         >
                             <span
-                                className={`inline-block size-4 rounded-full bg-white shadow-xs transition-transform ${draft.isAdmin ? "translate-x-6" : "translate-x-1"}`}
+                                className={`inline-block size-4 rounded-full bg-white transition-transform ${draft.isAdmin ? "translate-x-6" : "translate-x-1"}`}
                             />
                         </button>
                     </label>
                 )}
 
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-[#faf8fc] px-3.5 py-3">
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-cream-light px-3.5 py-3">
                     <span className="text-[13px] font-medium text-ink">Notifications enabled</span>
                     <button
                         type="button"
                         role="switch"
                         aria-checked={draft.notifications}
                         onClick={() => update({ notifications: !draft.notifications })}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${draft.notifications ? "bg-violet" : "bg-[#d5cbde]"}`}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${draft.notifications ? "bg-violet" : "bg-lilac-line"}`}
                     >
                         <span
-                            className={`inline-block size-4 rounded-full bg-white shadow-xs transition-transform ${draft.notifications ? "translate-x-6" : "translate-x-1"}`}
+                            className={`inline-block size-4 rounded-full bg-white transition-transform ${draft.notifications ? "translate-x-6" : "translate-x-1"}`}
                         />
                     </button>
                 </label>
@@ -211,7 +217,7 @@ export default function UserFormModal({
                 {error && (
                     <p
                         role="alert"
-                        className="rounded-[10px] border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger"
+                        className="rounded-2xl border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger"
                     >
                         {error}
                     </p>
@@ -221,13 +227,13 @@ export default function UserFormModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] border border-[#d9d0e1] bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:bg-[#faf8fc]"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-4 text-[12px] font-medium text-plum transition-colors hover:bg-cream-light"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
-                        className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-violet px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#51238a]"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-violet px-4 text-[12px] font-semibold text-white transition-colors hover:bg-plum"
                     >
                         {mode === "create" ? "Add user" : "Save changes"}
                     </button>

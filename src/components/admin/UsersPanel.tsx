@@ -6,6 +6,7 @@ import Icon from "@/components/ui/Icon";
 import Select from "@/components/ui/Select";
 import { isHead } from "@/models/organization";
 import type { Department, Person, Role } from "@/models/types";
+import MemberSignals from "./MemberSignals";
 
 const roleFilterOptions = [
     { value: "", label: "All roles" },
@@ -16,8 +17,9 @@ const roleFilterOptions = [
 ];
 
 function roleBadgeClass(role: Role) {
-    if (role === "Top head" || role === "Department head") return "bg-violet text-white";
-    return "bg-lilac text-plum";
+    return role === "Top head" || role === "Department head"
+        ? "bg-lilac text-plum"
+        : "bg-cream text-plum";
 }
 
 type Props = {
@@ -43,41 +45,38 @@ export default function UsersPanel({
     const [department, setDepartment] = useState("");
     const [role, setRole] = useState("");
 
-    const deptFilterOptions = useMemo(
+    const departmentOptions = useMemo(
         () => [
             { value: "", label: "All departments" },
-            ...departments.map((d) => ({ value: d.name, label: d.name })),
+            ...departments.map((item) => ({ value: item.name, label: item.name })),
         ],
         [departments],
     );
-
-    const stats = useMemo(() => {
-        const online = people.filter((p) => p.online).length;
-        const heads = people.filter(isHead).length;
-        const muted = people.filter((p) => !p.notifications).length;
-        return [
-            { label: "Total users", value: people.length },
-            { label: "Online now", value: online },
-            { label: "Heads", value: heads },
-            { label: "Muted", value: muted },
-        ];
-    }, [people]);
-
+    const stats = [
+        { label: "Members", value: people.length },
+        { label: "Email verified", value: people.filter((person) => person.emailVerified).length },
+        { label: "App installed", value: people.filter((person) => person.webAppInstalled).length },
+        {
+            label: "Notifications on",
+            value: people.filter((person) => person.notifications).length,
+        },
+    ];
     const filtered = useMemo(() => {
         const needle = query.trim().toLowerCase();
-        return people.filter((p) => {
-            if (department && p.department !== department) return false;
-            if (role === "admin-access" ? !p.isAdmin : role && p.role !== role) return false;
+        return people.filter((person) => {
+            if (department && person.department !== department) return false;
+            if (role === "admin-access" ? !person.isAdmin : role && person.role !== role) {
+                return false;
+            }
             if (!needle) return true;
             return (
-                p.name.toLowerCase().includes(needle) ||
-                (p.email ?? "").toLowerCase().includes(needle) ||
-                (p.title ?? "").toLowerCase().includes(needle) ||
-                p.department.toLowerCase().includes(needle)
+                person.name.toLowerCase().includes(needle) ||
+                (person.email ?? "").toLowerCase().includes(needle) ||
+                (person.title ?? "").toLowerCase().includes(needle) ||
+                person.department.toLowerCase().includes(needle)
             );
         });
     }, [people, query, department, role]);
-
     const hasFilters = Boolean(query.trim() || department || role);
 
     function clearFilters() {
@@ -87,189 +86,203 @@ export default function UsersPanel({
     }
 
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6">
-            <div className="mx-auto max-w-5xl space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            <div className="mx-auto max-w-[1440px] space-y-4">
+                <section
+                    aria-label="Member metrics"
+                    className="grid grid-cols-2 gap-2.5 xl:grid-cols-4"
+                >
                     {stats.map((stat) => (
-                        <div
+                        <article
                             key={stat.label}
-                            className="rounded-2xl border border-line bg-white px-4 py-3.5"
+                            className="rounded-2xl border border-line bg-white px-3.5 py-3 "
                         >
-                            <p className="text-[12px] font-medium text-[#655d6e]">{stat.label}</p>
-                            <p className="mt-1 text-[26px] leading-none font-semibold tracking-[-0.03em] text-ink">
-                                {stat.value}
+                            <p className="text-[11px] font-medium text-muted">{stat.label}</p>
+                            <p className="mt-1 text-[23px] leading-none font-semibold tracking-[-0.03em] text-ink">
+                                {stat.value.toLocaleString()}
                             </p>
-                        </div>
+                        </article>
                     ))}
-                </div>
+                </section>
 
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                    <div className="relative flex-1">
-                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#7a7284]">
-                            <Icon name="search" size={16} />
+                <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3 sm:flex-row sm:items-center">
+                    <div className="relative min-w-0 flex-1">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-placeholder">
+                            <Icon name="search" size={15} />
                         </span>
                         <input
                             type="search"
                             value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Search users by name, email, or title"
-                            aria-label="Search users"
-                            className="h-10 w-full rounded-[10px] border border-[#d9d0e1] bg-white pr-3.5 pl-10 text-[13.5px] text-ink placeholder:text-[#7a7284] transition-colors hover:border-[#b7a9c6] focus:border-violet focus:outline-none focus:ring-3 focus:ring-violet/12"
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Search members"
+                            aria-label="Search members by name, email, title, or department"
+                            className="h-9 w-full rounded-xl border border-line bg-white pr-3 pl-9 text-[12px] text-plum placeholder:text-placeholder transition-colors hover:border-lilac-line focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/15"
                         />
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
                         <Select
                             aria-label="Filter by department"
                             value={department}
                             onChangeAction={setDepartment}
-                            placeholder="All departments"
-                            options={deptFilterOptions}
-                            className="sm:w-44"
-                            triggerClassName="h-10 w-full rounded-[10px] border border-[#d9d0e1] bg-white px-3 text-[13px] text-ink transition-colors hover:border-[#b7a9c6] focus:border-violet focus:outline-none focus:ring-3 focus:ring-violet/12"
+                            options={departmentOptions}
+                            variant="admin"
+                            className="sm:w-40"
+                            triggerClassName="h-9 w-full rounded-xl border border-line bg-white px-2.5 text-[11.5px] text-plum transition-colors hover:border-lilac-line focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/15"
                         />
                         <Select
                             aria-label="Filter by role"
                             value={role}
                             onChangeAction={setRole}
-                            placeholder="All roles"
                             options={roleFilterOptions}
-                            className="sm:w-44"
-                            triggerClassName="h-10 w-full rounded-[10px] border border-[#d9d0e1] bg-white px-3 text-[13px] text-ink transition-colors hover:border-[#b7a9c6] focus:border-violet focus:outline-none focus:ring-3 focus:ring-violet/12"
+                            variant="admin"
+                            className="sm:w-40"
+                            triggerClassName="h-9 w-full rounded-xl border border-line bg-white px-2.5 text-[11.5px] text-plum transition-colors hover:border-lilac-line focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/15"
                         />
                     </div>
                     {hasFilters && (
                         <button
                             type="button"
                             onClick={clearFilters}
-                            className="h-10 shrink-0 cursor-pointer rounded-[10px] px-3 text-[13px] font-medium text-violet transition-colors hover:bg-lilac/60"
+                            className="h-9 shrink-0 cursor-pointer rounded-full px-2.5 text-[11.5px] font-semibold text-violet transition-colors hover:bg-lilac"
                         >
                             Reset
                         </button>
                     )}
-                </div>
+                </section>
 
-                <div className="overflow-hidden rounded-2xl border border-line bg-white">
-                    <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5">
-                        <p className="text-[13px] font-semibold text-ink">
-                            {filtered.length} {filtered.length === 1 ? "user" : "users"}
+                <section className="overflow-hidden rounded-2xl border border-line bg-white ">
+                    <header className="flex items-center justify-between border-b border-line px-4 py-2.5 sm:px-5">
+                        <p className="text-[12px] font-semibold text-plum">
+                            {filtered.length} {filtered.length === 1 ? "member" : "members"}
                             {hasFilters && (
-                                <span className="font-normal text-[#655d6e]">
-                                    {" "}
-                                    of {people.length}
-                                </span>
+                                <span className="font-normal text-muted"> of {people.length}</span>
                             )}
                         </p>
                         <button
                             type="button"
                             onClick={onAdd}
-                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-violet px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#51238a] sm:hidden"
+                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet px-2.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-plum sm:hidden"
                         >
                             <Icon name="plus" size={14} />
-                            Add
+                            Add member
                         </button>
-                    </div>
+                    </header>
 
                     {filtered.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-                            <p className="text-[14px] font-semibold text-ink">No matching users</p>
-                            <p className="mt-1 text-[13px] text-[#655d6e]">
-                                Try adjusting your search or filters.
+                        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                            <p className="text-[13px] font-semibold text-ink">
+                                No matching members
                             </p>
-                            <button
-                                type="button"
-                                onClick={clearFilters}
-                                className="mt-4 h-9 cursor-pointer rounded-[10px] border border-[#d9d0e1] bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:bg-[#faf8fc]"
-                            >
-                                Clear filters
-                            </button>
+                            <p className="mt-1 text-[11.5px] text-muted">
+                                Try another name or filter.
+                            </p>
+                            {hasFilters && (
+                                <button
+                                    type="button"
+                                    onClick={clearFilters}
+                                    className="mt-3 cursor-pointer rounded-full border border-line px-3 py-1.5 text-[11px] font-semibold text-plum hover:bg-cream-light"
+                                >
+                                    Clear filters
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[680px] border-collapse text-left">
+                            <table className="w-full min-w-[900px] border-collapse text-left">
                                 <thead>
-                                    <tr className="border-b border-line bg-[#faf8fc] text-[11.5px] font-semibold tracking-[0.04em] text-[#655d6e] uppercase">
-                                        <th className="py-2.5 pr-3 pl-5">User</th>
+                                    <tr className="border-b border-line bg-cream-light text-[10px] font-semibold tracking-[0.06em] text-muted uppercase">
+                                        <th className="py-2.5 pr-3 pl-4">Member and account</th>
                                         <th className="px-3 py-2.5">Department</th>
                                         <th className="px-3 py-2.5">Role</th>
-                                        <th className="px-3 py-2.5">Status</th>
-                                        <th className="py-2.5 pr-5 pl-3 text-right">Actions</th>
+                                        <th className="px-3 py-2.5">Presence</th>
+                                        <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-line/80">
-                                    {filtered.map((user) => {
-                                        const isSelf = user.id === currentUser.id;
+                                <tbody className="divide-y divide-cream">
+                                    {filtered.map((member) => {
+                                        const isSelf = member.id === currentUser.id;
                                         return (
                                             <tr
-                                                key={user.id}
-                                                className="group transition-colors hover:bg-[#faf8fc]"
+                                                key={member.id}
+                                                className="transition-colors hover:bg-cream-light/70"
                                             >
-                                                <td className="py-3 pr-3 pl-5">
-                                                    <div className="flex items-center gap-3">
-                                                        <Avatar person={user} presence size="sm" />
-                                                        <div className="min-w-0">
+                                                <td className="py-3 pr-3 pl-4">
+                                                    <div className="flex items-start gap-2.5">
+                                                        <Avatar
+                                                            person={member}
+                                                            presence
+                                                            size="sm"
+                                                        />
+                                                        <div className="min-w-0 flex-1">
                                                             <div className="flex items-center gap-2">
-                                                                <p className="truncate text-[13.5px] font-semibold text-ink">
-                                                                    {user.name}
+                                                                <p className="truncate text-[12px] font-semibold text-ink">
+                                                                    {member.name}
                                                                 </p>
                                                                 {isSelf && (
-                                                                    <span className="rounded-md bg-cream px-1.5 py-0.5 text-[10.5px] font-semibold text-plum ring-1 ring-sand">
+                                                                    <span className="rounded bg-cream px-1.5 py-0.5 text-[9px] font-semibold text-muted">
                                                                         You
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <p className="truncate text-[12.5px] text-[#655d6e]">
-                                                                {user.email ??
-                                                                    `${user.id}@relay.demo`}
-                                                                {user.title
-                                                                    ? ` · ${user.title}`
+                                                            <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                                                                {member.email ??
+                                                                    `${member.id}@relay.demo`}
+                                                                {member.title
+                                                                    ? ` · ${member.title}`
                                                                     : ""}
                                                             </p>
+                                                            <div className="mt-1.5">
+                                                                <MemberSignals
+                                                                    person={member}
+                                                                    compact
+                                                                />
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-3 py-3 text-[13px] font-medium text-ink">
-                                                    {user.department}
+                                                <td className="px-3 py-3 text-[11.5px] font-medium text-plum">
+                                                    {member.department || "—"}
                                                 </td>
                                                 <td className="px-3 py-3">
-                                                    <div className="flex flex-wrap gap-1.5">
+                                                    <div className="flex flex-wrap gap-1">
                                                         <span
-                                                            className={`inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap ${roleBadgeClass(user.role)}`}
+                                                            className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold whitespace-nowrap ${roleBadgeClass(member.role)}`}
                                                         >
-                                                            {user.role}
+                                                            {member.role}
                                                         </span>
-                                                        {user.isAdmin && (
-                                                            <span className="inline-flex rounded-full bg-plum px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap text-cream">
-                                                                Admin access
+                                                        {member.isAdmin && (
+                                                            <span className="inline-flex rounded-full bg-plum px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white">
+                                                                Admin
                                                             </span>
                                                         )}
                                                     </div>
                                                 </td>
                                                 <td className="px-3 py-3">
-                                                    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#5f5768]">
+                                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted">
                                                         <span
-                                                            className={`size-2 rounded-full ${user.online ? "bg-violet" : "bg-[#cfc6d8]"}`}
+                                                            className={`size-1.5 rounded-full ${member.online ? "bg-violet" : "bg-lilac-line"}`}
                                                         />
-                                                        {user.online ? "Online" : "Offline"}
+                                                        {member.online ? "Online" : "Offline"}
                                                     </span>
                                                 </td>
-                                                <td className="py-3 pr-5 pl-3">
+                                                <td className="py-3 pr-4 pl-3">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
-                                                                onToggleNotifications(user)
+                                                                onToggleNotifications(member)
                                                             }
-                                                            aria-label={`${user.notifications ? "Mute" : "Unmute"} notifications for ${user.name}`}
+                                                            aria-label={`${member.notifications ? "Turn off" : "Turn on"} notifications for ${member.name}`}
                                                             title={
-                                                                user.notifications
+                                                                member.notifications
                                                                     ? "Notifications on"
                                                                     : "Notifications off"
                                                             }
-                                                            className={`grid size-8 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-lilac/70 ${user.notifications ? "text-[#5f5768]" : "text-danger"}`}
+                                                            className={`grid size-8 cursor-pointer place-items-center rounded-full transition-colors hover:bg-cream ${member.notifications ? "text-violet" : "text-muted"}`}
                                                         >
                                                             <Icon
                                                                 name={
-                                                                    user.notifications
+                                                                    member.notifications
                                                                         ? "bell"
                                                                         : "bellOff"
                                                                 }
@@ -278,24 +291,24 @@ export default function UsersPanel({
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => onEdit(user)}
-                                                            aria-label={`Edit ${user.name}`}
-                                                            title="Edit user"
-                                                            className="grid size-8 cursor-pointer place-items-center rounded-lg text-[#5f5768] transition-colors hover:bg-lilac/70 hover:text-ink"
+                                                            onClick={() => onEdit(member)}
+                                                            aria-label={`Edit ${member.name}`}
+                                                            title="Edit member"
+                                                            className="grid size-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-cream hover:text-ink"
                                                         >
                                                             <Icon name="edit" size={15} />
                                                         </button>
                                                         <button
                                                             type="button"
                                                             disabled={isSelf}
-                                                            onClick={() => onRemove(user)}
-                                                            aria-label={`Remove ${user.name}`}
+                                                            onClick={() => onRemove(member)}
+                                                            aria-label={`Remove ${member.name}`}
                                                             title={
                                                                 isSelf
                                                                     ? "You cannot remove yourself"
-                                                                    : "Remove user"
+                                                                    : "Remove member"
                                                             }
-                                                            className="grid size-8 cursor-pointer place-items-center rounded-lg text-[#5f5768] transition-colors hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#5f5768]"
+                                                            className="grid size-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-35"
                                                         >
                                                             <Icon name="trash" size={15} />
                                                         </button>
@@ -308,7 +321,7 @@ export default function UsersPanel({
                             </table>
                         </div>
                     )}
-                </div>
+                </section>
             </div>
         </div>
     );

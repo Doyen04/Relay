@@ -25,6 +25,7 @@ type Props = {
     emptyLabel?: string;
     className?: string;
     triggerClassName?: string;
+    variant?: "default" | "admin";
     "aria-label"?: string;
 };
 
@@ -50,6 +51,7 @@ export default function Select({
     emptyLabel = "No options available",
     className = "",
     triggerClassName,
+    variant = "default",
     "aria-label": ariaLabel,
 }: Props) {
     const generatedId = useId();
@@ -188,17 +190,19 @@ export default function Select({
                           maxHeight: menuPosition.maxHeight,
                           zIndex: 1000,
                       }}
-                      className="overflow-auto rounded-xl border border-[#d9d0e1] bg-white p-1 shadow-[0_12px_32px_-12px_rgba(41,24,62,0.18)]"
+                      className={`overflow-auto rounded-2xl border bg-white p-1 ${variant === "admin" ? "border-line" : "border-[#d9d0e1] shadow-[0_12px_32px_-12px_rgba(41,24,62,0.18)]"}`}
                   >
                       {options.length === 0 ? (
                           <li
                               role="status"
                               aria-live="polite"
-                              className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#655d6e]"
+                              className={`flex items-center gap-2 px-3 py-2 text-[13px] ${variant === "admin" ? "text-muted" : "text-[#655d6e]"}`}
                           >
                               {loading ? (
                                   <>
-                                      <span className="size-3.5 animate-spin rounded-full border-2 border-[#d9d0e1] border-t-violet" />
+                                      <span
+                                          className={`size-3.5 animate-spin rounded-full border-2 ${variant === "admin" ? "border-line border-t-violet" : "border-[#d9d0e1] border-t-violet"}`}
+                                      />
                                       {loadingLabel}
                                   </>
                               ) : (
@@ -221,11 +225,11 @@ export default function Select({
                                           event.preventDefault();
                                           selectOption(option);
                                       }}
-                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors ${isSelected ? "bg-lilac/70 font-medium text-ink" : isActive ? "bg-[#f5f1f9] text-ink" : "text-ink"} dropdown-option-enter`}
+                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-[14px] transition-colors ${variant === "admin" ? (isSelected ? "bg-lilac font-medium text-plum" : isActive ? "bg-cream text-plum" : "text-ink") : isSelected ? "bg-lilac/70 font-medium text-ink" : isActive ? "bg-[#f5f1f9] text-ink" : "text-ink"} dropdown-option-enter`}
                                   >
                                       <span className="min-w-0 truncate">{option.label}</span>
                                       {isSelected && (
-                                          <span className="shrink-0 text-violet">
+                                          <span className={`shrink-0 ${"text-violet"}`}>
                                               <Icon name="check" size={16} />
                                           </span>
                                       )}
@@ -258,7 +262,7 @@ export default function Select({
                     disabled={disabled}
                     onClick={() => (open ? setOpen(false) : openMenu())}
                     onKeyDown={handleKeyDown}
-                    className={`${triggerClassName ?? field} flex cursor-pointer items-center justify-between gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${icon ? "pl-10!" : ""} ${open ? "border-violet ring-3 ring-violet/12" : ""}`}
+                    className={`${triggerClassName ?? field} flex cursor-pointer items-center justify-between gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${icon ? "pl-10!" : ""} ${open ? (variant === "admin" ? "border-violet ring-2 ring-violet/15" : "border-violet ring-3 ring-violet/12") : ""}`}
                 >
                     {icon && (
                         <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">

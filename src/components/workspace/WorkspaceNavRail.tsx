@@ -10,7 +10,7 @@ const railButton =
 export default function WorkspaceNavRail({
     person,
     isAdmin,
-    view,
+
     unread,
     onOpenWorkspace,
     onOpenAdmin,
@@ -20,7 +20,7 @@ export default function WorkspaceNavRail({
 }: {
     person: Person;
     isAdmin: boolean;
-    view: "chat" | "admin";
+
     unread: number;
     onOpenWorkspace: () => void;
     onOpenAdmin: () => void;
@@ -43,9 +43,9 @@ export default function WorkspaceNavRail({
             <button
                 type="button"
                 aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}
-                aria-current={view === "chat" ? "page" : undefined}
+                aria-current="page"
                 title="Messages"
-                className={`${railButton} relative ${view === "chat" ? "bg-white text-violet hover:bg-white" : ""}`}
+                className={`${railButton} relative bg-white text-violet hover:bg-white`}
                 onClick={onOpenWorkspace}
             >
                 <Icon name="chat" />
@@ -62,24 +62,21 @@ export default function WorkspaceNavRail({
                 <button
                     type="button"
                     aria-label="Admin dashboard"
-                    aria-current={view === "admin" ? "page" : undefined}
                     title="Admin dashboard"
-                    className={`${railButton} ${view === "admin" ? "bg-white text-violet hover:bg-white" : ""}`}
+                    className={railButton}
                     onClick={onOpenAdmin}
                 >
                     <Icon name="org" />
                 </button>
             )}
-            {view === "chat" && (
-                <button
-                    aria-label={`Notifications ${person.notifications ? "on" : "off"}. Open notification settings`}
-                    title="Notifications"
-                    className={railButton}
-                    onClick={onNotify}
-                >
-                    <Icon name={person.notifications ? "bell" : "bellOff"} />
-                </button>
-            )}
+            <button
+                aria-label={`Notifications ${person.notifications ? "on" : "off"}. Open notification settings`}
+                title="Notifications"
+                className={railButton}
+                onClick={onNotify}
+            >
+                <Icon name={person.notifications ? "bell" : "bellOff"} />
+            </button>
             <div className="mt-auto flex flex-col items-center gap-3">
                 <button
                     aria-label="Account settings"

@@ -8,7 +8,7 @@ export default function ToastRegion({ toast }: { toast: string }) {
             className="pointer-events-none fixed bottom-5 left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2"
         >
             {toast && (
-                <p className="rounded-full bg-ink px-5 py-3 text-center text-sm font-semibold text-white shadow-lg">
+                <p className="rounded-full bg-plum px-5 py-3 text-center text-sm font-semibold text-white">
                     {toast}
                 </p>
             )}
