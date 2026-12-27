@@ -11,6 +11,7 @@ import { departmentTree, isHead, parentOf } from "@/models/organization";
 import type { AvatarTone, Message, Person } from "@/models/types";
 import AdminOverview from "./AdminOverview";
 import DepartmentDetail from "./DepartmentDetail";
+import DepartmentFormModal from "./DepartmentFormModal";
 import DepartmentTree from "./DepartmentTree";
 import UserFormModal, { type UserDraft } from "./UserFormModal";
 import UsersPanel from "./UsersPanel";
@@ -31,7 +32,15 @@ type Props = {
 
 export default function AdminView({ person, people, messages }: Props) {
     const router = useRouter();
-    const { departments, createUser, updateUser, deleteUser, assignHead, signOut } = useAppState();
+    const {
+        departments,
+        createDepartment,
+        createUser,
+        updateUser,
+        deleteUser,
+        assignHead,
+        signOut,
+    } = useAppState();
     const [section, setSection] = useState<AdminSection>("overview");
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [department, setDepartment] = useState(
@@ -39,6 +48,7 @@ export default function AdminView({ person, people, messages }: Props) {
     );
     const [detail, setDetail] = useState(false);
     const [creating, setCreating] = useState(false);
+    const [creatingDepartment, setCreatingDepartment] = useState(false);
     const [editing, setEditing] = useState<Person | null>(null);
     const [removing, setRemoving] = useState<Person | null>(null);
     const [toast, setToast] = useState("");
@@ -78,6 +88,14 @@ export default function AdminView({ person, people, messages }: Props) {
         } catch (err) {
             notify(err instanceof Error ? err.message : "Failed to assign department head.");
         }
+    }
+
+    async function handleCreateDepartment(input: { name: string; parent?: string }) {
+        const created = await createDepartment(input);
+        setCreatingDepartment(false);
+        setDepartment(created.name);
+        setDetail(true);
+        notify(`${created.name} created.`);
     }
 
     async function handleCreate(draft: UserDraft) {
@@ -189,7 +207,7 @@ export default function AdminView({ person, people, messages }: Props) {
 
                 <div className="mt-auto border-t border-plum pt-3">
                     <div
-                        className={`-mx-2 flex items-center gap-2 px-1 md:-mx-3 ${sidebarCollapsed ? "justify-center" : "justify-start"}`}
+                        className={`flex items-center gap-2 ${sidebarCollapsed ? "flex-col justify-center" : "justify-start"}`}
                     >
                         <Avatar person={person} size="sm" />
                         {!sidebarCollapsed && (
@@ -279,10 +297,10 @@ export default function AdminView({ person, people, messages }: Props) {
                             currentUser={person}
                             departments={departments}
                             people={people}
-                            onAdd={() => setCreating(true)}
-                            onEdit={setEditing}
-                            onRemove={setRemoving}
-                            onToggleNotifications={toggleNotifications}
+                            onAddAction={() => setCreating(true)}
+                            onEditAction={setEditing}
+                            onRemoveAction={setRemoving}
+                            onToggleNotificationsAction={toggleNotifications}
                         />
                     )}
                     {section === "departments" && (
@@ -290,13 +308,24 @@ export default function AdminView({ person, people, messages }: Props) {
                             <aside
                                 className={`${detail ? "hidden md:flex" : "flex"} min-w-0 flex-1 flex-col border-r border-line bg-white md:w-[300px] md:flex-none xl:w-[340px]`}
                             >
-                                <div className="px-5 pt-5">
-                                    <h2 className="text-[15px] font-bold tracking-[-0.02em] text-ink">
-                                        Church structure
-                                    </h2>
-                                    <p className="mt-1 text-[12px] text-muted">
-                                        Departments and their reporting lines
-                                    </p>
+                                <div className="flex items-start justify-between gap-3 px-5 pt-5">
+                                    <div className="min-w-0">
+                                        <h2 className="text-[15px] font-bold tracking-[-0.02em] text-ink">
+                                            Church structure
+                                        </h2>
+                                        <p className="mt-1 text-[12px] text-muted">
+                                            Departments and their reporting lines
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCreatingDepartment(true)}
+                                        aria-label="Create department"
+                                        title="Create department"
+                                        className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-violet text-white transition-colors hover:bg-plum"
+                                    >
+                                        <Icon name="plus" size={16} />
+                                    </button>
                                 </div>
                                 <DepartmentTree
                                     tree={tree}
@@ -339,6 +368,13 @@ export default function AdminView({ person, people, messages }: Props) {
                 </main>
             </div>
 
+            {creatingDepartment && (
+                <DepartmentFormModal
+                    departments={departments}
+                    onSaveAction={handleCreateDepartment}
+                    onCloseAction={() => setCreatingDepartment(false)}
+                />
+            )}
             {creating && (
                 <UserFormModal
                     mode="create"

@@ -99,6 +99,11 @@ export const adminUpdateUserSchema = z
         message: "Provide at least one field to update.",
     });
 
+export const adminCreateDepartmentSchema = z.object({
+    name: z.string().trim().min(1, "Enter a department name.").max(120),
+    parent: z.string().trim().optional(),
+});
+
 export const assignDepartmentHeadSchema = z.object({
     department: z.string().trim().min(1, "Department is required."),
     userId: z.string().trim().min(1, "User is required."),

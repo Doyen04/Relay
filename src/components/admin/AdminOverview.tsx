@@ -255,7 +255,7 @@ export default function AdminOverview({
                         <div
                             role="img"
                             aria-label={`Donut chart of ${people.length} members across ${departments.length} departments`}
-                            className="relative size-44 shrink-0"
+                            className="relative size-52 shrink-0"
                         >
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -280,18 +280,28 @@ export default function AdminOverview({
                                         ))}
                                     </Pie>
                                     <Tooltip
-                                        contentStyle={{
-                                            backgroundColor: "#fffaf0",
-                                            border: "1px solid #dacfe2",
-                                            borderRadius: 16,
-                                            color: "#29183e",
-                                            boxShadow: "none",
+                                        trigger="hover"
+                                        shared={false}
+                                        wrapperStyle={{ zIndex: 20, pointerEvents: "none" }}
+                                        content={({ active, payload }) => {
+                                            const item = payload?.[0]?.payload as
+                                                | { name: string; count: number }
+                                                | undefined;
+                                            if (!active || !item) return null;
+                                            return (
+                                                <div className="rounded-xl border border-line bg-cream-light px-3 py-2 text-[11px] text-plum">
+                                                    <p className="font-semibold">{item.name}</p>
+                                                    <p className="mt-0.5">
+                                                        {item.count}{" "}
+                                                        {item.count === 1 ? "member" : "members"}
+                                                    </p>
+                                                </div>
+                                            );
                                         }}
-                                        itemStyle={{ color: "#622ba2" }}
                                     />
                                 </PieChart>
                             </ResponsiveContainer>
-                            <div className="pointer-events-none absolute inset-[27px] grid place-content-center rounded-full bg-white text-center">
+                            <div className="pointer-events-none absolute inset-[35px] grid place-content-center rounded-full bg-white text-center">
                                 <span className="text-[25px] leading-none font-semibold tracking-[-0.04em] text-ink">
                                     {people.length}
                                 </span>

@@ -13,6 +13,11 @@ import {
 import { authClient } from "@/lib/auth-client";
 import type { AvatarTone, Department, Message, Person, Role } from "@/models/types";
 
+type CreateDepartmentPayload = {
+    name: string;
+    parent?: string;
+};
+
 type CreateUserPayload = {
     name: string;
     email: string;
@@ -68,6 +73,7 @@ type AppState = {
     error: string;
     refreshData: () => Promise<void>;
     signOut: () => Promise<void>;
+    createDepartment: (payload: CreateDepartmentPayload) => Promise<Department>;
     createUser: (payload: CreateUserPayload) => Promise<Person>;
     updateUser: (id: string, payload: UpdateUserPayload) => Promise<Person>;
     deleteUser: (id: string) => Promise<void>;
@@ -144,6 +150,25 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
         }
         await authClient.signOut();
     }, [user]);
+
+    const createDepartment = useCallback(
+        async (payload: CreateDepartmentPayload): Promise<Department> => {
+            const response = await fetch("/api/departments", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                throw new Error(await readError(response, "Failed to create department."));
+            }
+            const created = (await response.json()) as Department;
+            setDepartments((previous) =>
+                [...previous, created].sort((a, b) => a.name.localeCompare(b.name)),
+            );
+            return created;
+        },
+        [],
+    );
 
     const createUser = useCallback(async (payload: CreateUserPayload): Promise<Person> => {
         const response = await fetch("/api/users", {
@@ -250,6 +275,7 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
                 error,
                 refreshData,
                 signOut,
+                createDepartment,
                 createUser,
                 updateUser,
                 deleteUser,

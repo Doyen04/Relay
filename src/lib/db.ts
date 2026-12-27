@@ -62,6 +62,24 @@ export async function getBootstrapData() {
     return { departments, people, messages };
 }
 
+export async function createDepartmentInDb(input: { name: string; parent?: string }) {
+    const name = input.name.trim();
+    const duplicate = await prisma.department.findFirst({
+        where: { name: { equals: name, mode: "insensitive" } },
+        select: { id: true },
+    });
+    if (duplicate) {
+        throw new Error("A department with this name already exists.");
+    }
+
+    const parentId = input.parent ? await resolveDepartmentId(input.parent) : null;
+    const created = await prisma.department.create({
+        data: { name, parentId },
+    });
+    const departments = await getDepartments();
+    return departments.find((department) => department.id === created.id)!;
+}
+
 export async function resolveDepartmentId(departmentNameOrId: string): Promise<string> {
     const row = await prisma.department.findFirst({
         where: {
