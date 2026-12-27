@@ -112,23 +112,23 @@ export const assignDepartmentHeadSchema = z.object({
 export const blobUploadKindSchema = z.enum(["avatar", "attachment"]).default("attachment");
 
 export const messageFileInputSchema = z.object({
-    name: z.string().min(1),
-    size: z.number().int().nonnegative(),
-    type: z.string().default("application/octet-stream"),
-    url: z.string().optional(),
-    content: z.string().optional(),
-    pathname: z.string().optional(),
+    id: z.string().min(1).optional(),
+    name: z.string().min(1).max(255),
+    size: z.number().int().positive(),
+    type: z.string().max(255).default("application/octet-stream"),
+    url: z.url().optional(),
+    pathname: z.string().max(1024).optional(),
 });
 
 export const createMessageSchema = z
     .object({
-        id: z.string().min(1).optional(),
+        id: z.string().min(1, "Message ID is required."),
         senderId: z.string().min(1, "Sender is required."),
         recipientIds: z.array(z.string().min(1)).min(1, "Select at least one recipient."),
         body: z.string().max(5000).default(""),
         forwardedFromUserId: z.string().min(1).optional(),
         forwardedBody: z.string().max(5000).optional(),
-        files: z.array(messageFileInputSchema).optional(),
+        files: z.array(messageFileInputSchema).max(10).optional(),
     })
     .refine(
         (data) =>

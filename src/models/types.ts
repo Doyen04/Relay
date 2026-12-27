@@ -33,6 +33,7 @@ export type MessageAttachment = {
     type: string;
     content?: string;
     url?: string;
+    pathname?: string;
 };
 
 export type Message = {

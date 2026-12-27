@@ -71,6 +71,7 @@ export function mapAttachment(row: DbAttachment): MessageAttachment {
         type: row.mimeType,
         content: row.blobUrl.startsWith("data:") ? row.blobUrl : undefined,
         url: row.blobUrl.startsWith("data:") ? undefined : row.blobUrl,
+        pathname: row.blobPathname,
     };
 }
 

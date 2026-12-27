@@ -42,8 +42,12 @@ export async function getPeople(): Promise<Person[]> {
     return rows.map(mapPerson);
 }
 
-export async function getMessages(): Promise<Message[]> {
+export async function getMessages(userId?: string, includeAll = false): Promise<Message[]> {
     const rows = await prisma.message.findMany({
+        where:
+            userId && !includeAll
+                ? { OR: [{ senderId: userId }, { recipients: { some: { recipientId: userId } } }] }
+                : undefined,
         include: {
             recipients: true,
             attachments: true,
@@ -53,11 +57,11 @@ export async function getMessages(): Promise<Message[]> {
     return rows.map(mapMessage);
 }
 
-export async function getBootstrapData() {
+export async function getBootstrapData(userId: string, includeAllMessages = false) {
     const [departments, people, messages] = await Promise.all([
         getDepartments(),
         getPeople(),
-        getMessages(),
+        getMessages(userId, includeAllMessages),
     ]);
     return { departments, people, messages };
 }
@@ -220,67 +224,146 @@ export async function deleteUserInDb(id: string) {
 }
 
 export async function createMessageInDb(input: {
-    id?: string;
+    id: string;
     senderId: string;
     recipientIds: string[];
     body: string;
     forwardedFromUserId?: string;
     forwardedBody?: string;
     files?: Array<{
+        id?: string;
         name: string;
         size: number;
         type: string;
         url?: string;
-        content?: string;
         pathname?: string;
     }>;
-}) {
+}): Promise<{ message: Message; created: boolean }> {
+    const include = { recipients: true, attachments: true } as const;
+    const existing = await prisma.message.findUnique({ where: { id: input.id }, include });
+    if (existing) {
+        assertSameMessage(existing, input);
+        return { message: mapMessage(existing), created: false };
+    }
+
     const onlineRecipients = await prisma.user.findMany({
         where: { id: { in: input.recipientIds }, online: true },
         select: { id: true },
     });
-    const onlineSet = new Set(onlineRecipients.map((u) => u.id));
+    const onlineSet = new Set(onlineRecipients.map((user) => user.id));
     const now = new Date();
 
-    const created = await prisma.message.create({
-        data: {
-            ...(input.id ? { id: input.id } : {}),
-            senderId: input.senderId,
-            body: input.body,
-            forwardedFromUserId: input.forwardedFromUserId ?? null,
-            forwardedBody: input.forwardedBody ?? null,
-            recipients: {
-                create: input.recipientIds.map((recipientId) => ({
-                    recipientId,
-                    deliveredAt: onlineSet.has(recipientId) ? now : null,
-                })),
+    try {
+        const created = await prisma.message.create({
+            data: {
+                id: input.id,
+                senderId: input.senderId,
+                body: input.body,
+                forwardedFromUserId: input.forwardedFromUserId ?? null,
+                forwardedBody: input.forwardedBody ?? null,
+                recipients: {
+                    create: input.recipientIds.map((recipientId) => ({
+                        recipientId,
+                        deliveredAt: onlineSet.has(recipientId) ? now : null,
+                    })),
+                },
+                ...(input.files?.length
+                    ? {
+                          attachments: {
+                              create: input.files.map((file) => ({
+                                  name: file.name,
+                                  size: file.size,
+                                  mimeType: file.type || "application/octet-stream",
+                                  blobUrl: file.url ?? "",
+                                  blobPathname: file.pathname ?? file.name,
+                                  uploadedById: input.senderId,
+                              })),
+                          },
+                      }
+                    : {}),
             },
-            ...(input.files?.length
-                ? {
-                      attachments: {
-                          create: input.files.map((file) => ({
-                              name: file.name,
-                              size: file.size,
-                              mimeType: file.type || "application/octet-stream",
-                              blobUrl: file.url ?? file.content ?? "",
-                              blobPathname: file.pathname ?? file.name,
-                              uploadedById: input.senderId,
-                          })),
-                      },
-                  }
-                : {}),
-        },
-        include: {
-            recipients: true,
-            attachments: true,
-        },
-    });
-
-    return mapMessage(created);
+            include,
+        });
+        return { message: mapMessage(created), created: true };
+    } catch (error) {
+        if (
+            typeof error === "object" &&
+            error !== null &&
+            "code" in error &&
+            error.code === "P2002"
+        ) {
+            const raced = await prisma.message.findUnique({ where: { id: input.id }, include });
+            if (raced) {
+                assertSameMessage(raced, input);
+                return { message: mapMessage(raced), created: false };
+            }
+        }
+        throw error;
+    }
 }
 
-export async function markMessagesReadInDb(messageIds: string[], viewerId: string) {
-    if (messageIds.length === 0) return;
+function assertSameMessage(
+    existing: {
+        senderId: string;
+        body: string;
+        forwardedFromUserId: string | null;
+        forwardedBody: string | null;
+        recipients: Array<{ recipientId: string }>;
+        attachments: Array<{
+            name: string;
+            size: number;
+            mimeType: string;
+            blobUrl: string;
+            blobPathname: string;
+        }>;
+    },
+    input: {
+        senderId: string;
+        recipientIds: string[];
+        body: string;
+        forwardedFromUserId?: string;
+        forwardedBody?: string;
+        files?: Array<{
+            name: string;
+            size: number;
+            type: string;
+            url?: string;
+            pathname?: string;
+        }>;
+    },
+) {
+    const existingRecipients = existing.recipients.map((recipient) => recipient.recipientId).sort();
+    const requestedRecipients = [...input.recipientIds].sort();
+    const existingFiles = existing.attachments
+        .map((file) => [file.name, file.size, file.mimeType, file.blobUrl, file.blobPathname])
+        .sort((a, b) => a.join("\0").localeCompare(b.join("\0")));
+    const requestedFiles = (input.files ?? [])
+        .map((file) => [
+            file.name,
+            file.size,
+            file.type,
+            file.url ?? "",
+            file.pathname ?? file.name,
+        ])
+        .sort((a, b) => a.join("\0").localeCompare(b.join("\0")));
+    if (
+        existing.senderId !== input.senderId ||
+        existing.body !== input.body ||
+        existing.forwardedFromUserId !== (input.forwardedFromUserId ?? null) ||
+        existing.forwardedBody !== (input.forwardedBody ?? null) ||
+        existingRecipients.length !== requestedRecipients.length ||
+        existingRecipients.some((id, index) => id !== requestedRecipients[index]) ||
+        JSON.stringify(existingFiles) !== JSON.stringify(requestedFiles)
+    ) {
+        throw new Error("This message ID is already used by a different message.");
+    }
+}
+
+export async function markMessagesReadInDb(
+    messageIds: string[],
+    viewerId: string,
+): Promise<Message[]> {
+    if (messageIds.length === 0) return [];
     const now = new Date();
 
     await prisma.$transaction([
@@ -301,11 +384,28 @@ export async function markMessagesReadInDb(messageIds: string[], viewerId: strin
             data: { readAt: now },
         }),
     ]);
+    const rows = await prisma.message.findMany({
+        where: { id: { in: messageIds }, recipients: { some: { recipientId: viewerId } } },
+        include: { recipients: true, attachments: true },
+    });
+    return rows.map(mapMessage);
 }
 
-export async function markDeliveredForUserInDb(userId: string) {
-    await prisma.messageRecipient.updateMany({
+export async function markDeliveredForUserInDb(userId: string): Promise<Message[]> {
+    const pending = await prisma.messageRecipient.findMany({
         where: { recipientId: userId, deliveredAt: null },
+        select: { messageId: true },
+    });
+    if (!pending.length) return [];
+
+    const messageIds = [...new Set(pending.map((receipt) => receipt.messageId))];
+    await prisma.messageRecipient.updateMany({
+        where: { recipientId: userId, messageId: { in: messageIds }, deliveredAt: null },
         data: { deliveredAt: new Date() },
     });
+    const rows = await prisma.message.findMany({
+        where: { id: { in: messageIds } },
+        include: { recipients: true, attachments: true },
+    });
+    return rows.map(mapMessage);
 }

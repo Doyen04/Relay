@@ -5,12 +5,14 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useRef,
     useState,
     type Dispatch,
     type ReactNode,
     type SetStateAction,
 } from "react";
 import { authClient } from "@/lib/auth-client";
+import { io, type Socket } from "socket.io-client";
 import type { AvatarTone, Department, Message, Person, Role } from "@/models/types";
 
 type CreateDepartmentPayload = {
@@ -52,11 +54,11 @@ type SendMessagePayload = {
     forwardedFromUserId?: string;
     forwardedBody?: string;
     files?: Array<{
+        id?: string;
         name: string;
         size: number;
         type: string;
         url?: string;
-        content?: string;
         pathname?: string;
     }>;
 };
@@ -70,6 +72,7 @@ type AppState = {
     user: string;
     loading: boolean;
     sessionPending: boolean;
+    realtimeStatus: "offline" | "connecting" | "connected" | "reconnecting";
     error: string;
     refreshData: () => Promise<void>;
     signOut: () => Promise<void>;
@@ -95,6 +98,43 @@ async function readError(response: Response, fallback: string) {
     return typeof body?.error === "string" ? body.error : fallback;
 }
 
+type SocketAck = { ok: boolean; error?: string; message?: Message };
+
+class RejectedSocketRequest extends Error {}
+
+function waitForSocket(socket: Socket) {
+    if (socket.connected) return Promise.resolve();
+    return new Promise<void>((resolve) => socket.once("connect", resolve));
+}
+
+async function emitWithRetry(socket: Socket, event: string, payload: unknown): Promise<SocketAck> {
+    let attempt = 0;
+    while (true) {
+        await waitForSocket(socket);
+        try {
+            const result = await new Promise<SocketAck>((resolve, reject) => {
+                (socket.timeout(15_000) as Socket).emit(
+                    event,
+                    payload,
+                    (error: Error | null, response: SocketAck) => {
+                        if (error) reject(error);
+                        else resolve(response);
+                    },
+                );
+            });
+            if (!result.ok)
+                throw new RejectedSocketRequest(result.error ?? "Request was rejected.");
+            return result;
+        } catch (error) {
+            if (error instanceof RejectedSocketRequest) throw error;
+            attempt += 1;
+            await new Promise((resolve) =>
+                window.setTimeout(resolve, Math.min(500 * 2 ** attempt, 5000)),
+            );
+        }
+    }
+}
+
 export default function AppStateProvider({ children }: { children: ReactNode }) {
     const { data: session, isPending: sessionPending } = authClient.useSession();
     const user = session?.user?.id ?? "";
@@ -103,6 +143,8 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
     const [messages, setMessages] = useState<Message[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [realtimeStatus, setRealtimeStatus] = useState<AppState["realtimeStatus"]>("offline");
+    const socketRef = useRef<Socket | null>(null);
 
     const refreshData = useCallback(async () => {
         setLoading(true);
@@ -132,24 +174,59 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
     }, [refreshData]);
 
     useEffect(() => {
-        if (!user) return;
-        void fetch(`/api/users/${encodeURIComponent(user)}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ online: true }),
-        }).catch((err) => console.error("Failed to mark user online:", err));
+        if (!user) {
+            setRealtimeStatus("offline");
+            return;
+        }
+
+        const socket = io({
+            autoConnect: false,
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 500,
+            reconnectionDelayMax: 5000,
+            timeout: 20000,
+        });
+        socketRef.current = socket;
+        setRealtimeStatus("connecting");
+
+        const mergeMessage = (message: Message) => {
+            setMessages((previous) => {
+                const index = previous.findIndex((item) => item.id === message.id);
+                if (index < 0) return [...previous, message].sort((a, b) => a.time - b.time);
+                return previous.map((item) => (item.id === message.id ? message : item));
+            });
+        };
+        const onConnect = () => setRealtimeStatus("connected");
+        const onDisconnect = () => setRealtimeStatus("reconnecting");
+        const onSync = (incoming: Message[]) => incoming.forEach(mergeMessage);
+
+        socket.on("connect", onConnect);
+        socket.on("disconnect", onDisconnect);
+        socket.on("connect_error", onDisconnect);
+        socket.on("message:created", mergeMessage);
+        socket.on("message:updated", mergeMessage);
+        socket.on("message:sync", onSync);
+        socket.connect();
+
+        return () => {
+            socket.disconnect();
+            socket.off("connect", onConnect);
+            socket.off("disconnect", onDisconnect);
+            socket.off("connect_error", onDisconnect);
+            socket.off("message:created", mergeMessage);
+            socket.off("message:updated", mergeMessage);
+            socket.off("message:sync", onSync);
+            if (socketRef.current === socket) socketRef.current = null;
+        };
     }, [user]);
 
     const signOut = useCallback(async () => {
-        if (user) {
-            await fetch(`/api/users/${encodeURIComponent(user)}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ online: false }),
-            }).catch(() => undefined);
-        }
+        socketRef.current?.disconnect();
+        socketRef.current = null;
+        setRealtimeStatus("offline");
         await authClient.signOut();
-    }, [user]);
+    }, []);
 
     const createDepartment = useCallback(
         async (payload: CreateDepartmentPayload): Promise<Department> => {
@@ -235,31 +312,29 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
     );
 
     const sendMessage = useCallback(async (payload: SendMessagePayload): Promise<Message> => {
-        const response = await fetch("/api/messages", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
+        const socket = socketRef.current;
+        if (!socket) throw new Error("Realtime messaging is not available.");
+        const result = await emitWithRetry(socket, "message:send", payload);
+        if (!result.message) throw new Error("The server did not confirm this message.");
+        const created = result.message;
+        setMessages((previous) => {
+            const index = previous.findIndex((item) => item.id === created.id);
+            if (index < 0) return [...previous, created].sort((a, b) => a.time - b.time);
+            return previous.map((item) => (item.id === created.id ? created : item));
         });
-        if (!response.ok) {
-            throw new Error(await readError(response, "Failed to send message."));
-        }
-        const created = (await response.json()) as Message;
-        setMessages((previous) =>
-            previous.some((m) => m.id === created.id)
-                ? previous.map((m) => (m.id === created.id ? created : m))
-                : [...previous, created],
-        );
         return created;
     }, []);
 
-    const markRead = useCallback(async (viewerId: string, messageIds: string[]): Promise<void> => {
-        if (messageIds.length === 0) return;
-        await fetch("/api/messages/read", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ viewerId, messageIds }),
-        });
-    }, []);
+    const markRead = useCallback(
+        async (viewerId: string, messageIds: string[]): Promise<void> => {
+            if (messageIds.length === 0) return;
+            if (viewerId !== user) throw new Error("You can only update your own read receipts.");
+            const socket = socketRef.current;
+            if (!socket) throw new Error("Realtime messaging is not available.");
+            await emitWithRetry(socket, "message:read", messageIds);
+        },
+        [user],
+    );
 
     return (
         <AppStateContext.Provider
@@ -272,6 +347,7 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
                 user,
                 loading,
                 sessionPending,
+                realtimeStatus,
                 error,
                 refreshData,
                 signOut,

@@ -18,14 +18,13 @@ import {
     buildThreads,
     createForwardedMessage,
     createMessage,
-    deliverToOnline,
     idsOf,
     isUnreadFor,
     keyFor,
     markThreadRead,
     threadKeyOf,
 } from "@/models/messaging";
-import { readAttachment } from "@/lib/browser";
+
 import ChatSidebar from "./ChatSidebar";
 import ConversationPane from "./ConversationPane";
 import MessageInfoPanel from "./MessageInfoPanel";
@@ -41,7 +40,7 @@ type Props = {
 };
 
 export default function ChatView({ person, people, messages, setMessages, notify }: Props) {
-    const { departments, sendMessage, markRead } = useAppState();
+    const { departments, sendMessage, markRead, realtimeStatus } = useAppState();
     const [activeKey, setActiveKey] = useState("");
     const [query, setQuery] = useState("");
     const [unreadOnly, setUnreadOnly] = useState(false);
@@ -117,18 +116,6 @@ export default function ChatView({ person, people, messages, setMessages, notify
         }
     }
 
-    function deliverLater(messageId: string, to: Person[]) {
-        const onlineIds = to.filter((p) => p.online).map((p) => p.id);
-        if (!onlineIds.length) return;
-        window.setTimeout(
-            () =>
-                setMessages((previous) =>
-                    deliverToOnline(previous, messageId, onlineIds, Date.now()),
-                ),
-            1400,
-        );
-    }
-
     async function send(event?: FormEvent) {
         event?.preventDefault();
         if (!active) return;
@@ -138,12 +125,19 @@ export default function ChatView({ person, people, messages, setMessages, notify
             return setError(
                 "This message breaks your organisation’s messaging rules, so it wasn’t sent.",
             );
-        const attachments: MessageAttachment[] = await Promise.all(files.map(readAttachment));
+        const selectedFiles = files;
+        const previews: MessageAttachment[] = selectedFiles.map((file) => ({
+            id: crypto.randomUUID(),
+            name: file.name,
+            size: file.size,
+            type: file.type || "application/octet-stream",
+            url: URL.createObjectURL(file),
+        }));
         const message = createMessage({
             from: person.id,
             to: active.ids,
             body: text,
-            files: attachments,
+            files: previews,
         });
         setMessages((previous) => [...previous, message]);
         setDraft("");
@@ -151,23 +145,62 @@ export default function ChatView({ person, people, messages, setMessages, notify
         setError("");
         if (inputRef.current) inputRef.current.style.height = "";
         try {
+            const uploaded = await Promise.all(
+                selectedFiles.map(async (file, index) => {
+                    const form = new FormData();
+                    form.set("kind", "attachment");
+                    form.set("file", file);
+                    const response = await fetch("/api/blob/upload", {
+                        method: "POST",
+                        body: form,
+                    });
+                    if (!response.ok) {
+                        const body = await response.json().catch(() => null);
+                        throw new Error(body?.error ?? `Failed to upload ${file.name}.`);
+                    }
+                    const blob = (await response.json()) as {
+                        url: string;
+                        pathname: string;
+                        contentType: string;
+                        size: number;
+                    };
+                    return {
+                        ...previews[index],
+                        size: blob.size,
+                        type: blob.contentType,
+                        url: blob.url,
+                        pathname: blob.pathname,
+                    };
+                }),
+            );
+            setMessages((previous) =>
+                previous.map((item) =>
+                    item.id === message.id ? { ...item, files: uploaded } : item,
+                ),
+            );
             await sendMessage({
                 id: message.id,
                 senderId: person.id,
                 recipientIds: active.ids,
                 body: text,
-                files: attachments.map((file) => ({
+                files: uploaded.map((file) => ({
                     name: file.name,
                     size: file.size,
                     type: file.type,
-                    content: file.content,
                     url: file.url,
+                    pathname: file.pathname,
                 })),
             });
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to save message.");
+            setMessages((previous) => previous.filter((item) => item.id !== message.id));
+            setDraft(text);
+            setFiles(selectedFiles);
+            setError(err instanceof Error ? err.message : "Failed to send message.");
+        } finally {
+            previews.forEach((file) => {
+                if (file.url?.startsWith("blob:")) URL.revokeObjectURL(file.url);
+            });
         }
-        deliverLater(message.id, recipients as Person[]);
     }
 
     function forward(ids: string[], note: string) {
@@ -187,19 +220,18 @@ export default function ChatView({ person, people, messages, setMessages, notify
             forwardedFromUserId: forwarding.from,
             forwardedBody: forwarding.body,
             files: forwarding.files.map((file) => ({
+                id: file.id,
                 name: file.name,
                 size: file.size,
                 type: file.type,
-                content: file.content,
                 url: file.url,
+                pathname: file.pathname,
             })),
-        }).catch((err) =>
-            notify(err instanceof Error ? err.message : "Failed to forward message."),
-        );
-        deliverLater(
-            message.id,
-            team.filter((p) => ids.includes(p.id)),
-        );
+        }).catch((err) => {
+            setMessages((previous) => previous.filter((item) => item.id !== message.id));
+            notify(err instanceof Error ? err.message : "Failed to forward message.");
+        });
+
         setForwarding(null);
         open(keyFor(ids));
         notify(`Forwarded to ${ids.length === 1 ? name(ids[0]) : `${ids.length} people`}.`);
@@ -248,6 +280,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 draft={draft}
                 files={files}
                 error={error}
+                realtimeStatus={realtimeStatus}
                 scrollRef={scrollRef}
                 inputRef={inputRef}
                 fileRef={fileRef}
