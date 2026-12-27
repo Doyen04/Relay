@@ -12,6 +12,7 @@ import {
 } from "@/components/auth/authClasses";
 import AuthShell from "@/components/auth/AuthShell";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessages } from "@/lib/auth-error-messages";
 
 function VerifyEmailContent() {
     const searchParams = useSearchParams();
@@ -32,15 +33,15 @@ function VerifyEmailContent() {
             .then((result) => {
                 if (!active) return;
                 if (result.error) {
-                    setError(result.error.message ?? "Verification link is invalid or expired.");
+                    setError(authErrorMessages.verifyEmail);
                     setStatus("error");
                 } else {
                     setStatus("verified");
                 }
             })
-            .catch((err) => {
+            .catch(() => {
                 if (!active) return;
-                setError(err instanceof Error ? err.message : "Verification failed.");
+                setError(authErrorMessages.verifyEmail);
                 setStatus("error");
             });
         return () => {
@@ -55,15 +56,15 @@ function VerifyEmailContent() {
         try {
             const result = await authClient.sendVerificationEmail({
                 email,
-                callbackURL: `${window.location.origin}/workspace`,
+                callbackURL: "/workspace",
             });
             if (result.error) {
-                setError(result.error.message ?? "Could not resend verification email.");
+                setError(authErrorMessages.resendVerification);
                 return;
             }
             setResent(true);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not resend verification email.");
+        } catch {
+            setError(authErrorMessages.resendVerification);
         } finally {
             setResending(false);
         }

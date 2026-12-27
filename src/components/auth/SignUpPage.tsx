@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/components/AppStateProvider";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessages } from "@/lib/auth-error-messages";
 import { signUpSchema } from "@/lib/validation";
 import type { AvatarTone } from "@/models/types";
 import { authLink } from "./authClasses";
@@ -57,17 +58,17 @@ export default function SignUpPage() {
                 departmentId: dept?.id,
                 avatarColor: tones[people.length % tones.length],
                 notifications: true,
-                callbackURL: `${window.location.origin}/workspace`,
+                callbackURL: "/workspace",
             });
 
             if (result.error) {
-                setError(result.error.message ?? "Failed to create account.");
+                setError(authErrorMessages.signUp);
                 return;
             }
 
             router.replace(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to create account.");
+        } catch {
+            setError(authErrorMessages.signUp);
         } finally {
             setSubmitting(false);
         }

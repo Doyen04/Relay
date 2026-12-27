@@ -13,6 +13,7 @@ import {
 } from "@/components/auth/authClasses";
 import AuthShell from "@/components/auth/AuthShell";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessages } from "@/lib/auth-error-messages";
 import { forgotPasswordSchema } from "@/lib/validation";
 
 export default function Page() {
@@ -25,10 +26,10 @@ export default function Page() {
     async function requestReset(targetEmail: string) {
         const result = await authClient.requestPasswordReset({
             email: targetEmail,
-            redirectTo: `${window.location.origin}/reset-password`,
+            redirectTo: "/reset-password",
         });
         if (result.error) {
-            throw new Error(result.error.message ?? "Could not send reset link.");
+            throw new Error(authErrorMessages.requestPasswordReset);
         }
     }
 
@@ -46,8 +47,8 @@ export default function Page() {
             await requestReset(parsed.data.email);
             setSent(true);
             setResent(false);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not send reset link.");
+        } catch {
+            setError(authErrorMessages.requestPasswordReset);
         } finally {
             setSubmitting(false);
         }
@@ -59,8 +60,8 @@ export default function Page() {
         try {
             await requestReset(email.trim().toLowerCase());
             setResent(true);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not resend link.");
+        } catch {
+            setError(authErrorMessages.requestPasswordReset);
         } finally {
             setSubmitting(false);
         }

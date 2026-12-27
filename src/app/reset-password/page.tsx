@@ -14,6 +14,7 @@ import {
 import AuthShell from "@/components/auth/AuthShell";
 import Icon from "@/components/ui/Icon";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessages } from "@/lib/auth-error-messages";
 import { resetPasswordSchema } from "@/lib/validation";
 
 const strengthLabels = ["", "Weak", "Fair", "Strong"];
@@ -55,12 +56,12 @@ function ResetPasswordContent() {
                 token: parsed.data.token,
             });
             if (result.error) {
-                setError(result.error.message ?? "Unable to reset password.");
+                setError(authErrorMessages.resetPassword);
                 return;
             }
             setDone(true);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Unable to reset password.");
+        } catch {
+            setError(authErrorMessages.resetPassword);
         } finally {
             setSubmitting(false);
         }

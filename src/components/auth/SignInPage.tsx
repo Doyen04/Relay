@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppState } from "@/components/AppStateProvider";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessages } from "@/lib/auth-error-messages";
 import { signInSchema } from "@/lib/validation";
 import { authLink } from "./authClasses";
 import AuthShell from "./AuthShell";
@@ -42,7 +43,7 @@ export default function SignInPage() {
                     router.replace(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
                     return;
                 }
-                setError(result.error.message ?? "Invalid email or password.");
+                setError(authErrorMessages.signIn);
                 return;
             }
 
@@ -53,8 +54,8 @@ export default function SignInPage() {
                 return;
             }
             router.replace("/workspace");
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Unable to sign in.");
+        } catch {
+            setError(authErrorMessages.signIn);
         } finally {
             setSubmitting(false);
         }

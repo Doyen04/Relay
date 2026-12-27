@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import { useAppState } from "@/components/AppStateProvider";
 import { routeFor } from "@/components/routes/routeFor";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessages } from "@/lib/auth-error-messages";
 import { updatePasswordSchema } from "@/lib/validation";
 import type { AvatarTone } from "@/models/types";
 import { field, iconButton, primary, secondary } from "@/styles/ui-classes";
@@ -133,13 +134,13 @@ export default function Page() {
                 revokeOtherSessions: true,
             });
             if (result.error) {
-                setPasswordMessage(result.error.message ?? "Could not update password.");
+                setPasswordMessage(authErrorMessages.changePassword);
                 return;
             }
             setPasswords({ current: "", next: "", confirm: "" });
             setPasswordMessage("Password updated.");
-        } catch (err) {
-            setPasswordMessage(err instanceof Error ? err.message : "Could not update password.");
+        } catch {
+            setPasswordMessage(authErrorMessages.changePassword);
         }
     }
 
