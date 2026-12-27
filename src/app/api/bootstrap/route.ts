@@ -1,23 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getBootstrapData } from "@/lib/db";
+import { getBootstrapData, getDepartments } from "@/lib/db";
 import { getRequestSession } from "@/lib/authorization";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-    const session = await getRequestSession(request);
-    if (!session) {
-        return NextResponse.json({ error: "Sign in is required." }, { status: 401 });
-    }
-    if (!session.user.emailVerified) {
-        return NextResponse.json(
-            { error: "Verify your email before continuing." },
-            { status: 403 },
-        );
-    }
-
     try {
+        const session = await getRequestSession(request);
+        if (!session || !session.user.emailVerified) {
+            const departments = await getDepartments();
+            return NextResponse.json({ departments, people: [], messages: [] });
+        }
+
         const data = await getBootstrapData(session.user.id, session.user.isAdmin === true);
         return NextResponse.json(data);
     } catch (error) {

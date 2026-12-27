@@ -171,7 +171,7 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
 
     useEffect(() => {
         void refreshData();
-    }, [refreshData]);
+    }, [refreshData, user]);
 
     useEffect(() => {
         if (!user) {
