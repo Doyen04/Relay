@@ -5,7 +5,7 @@ import Icon from "@/components/ui/Icon";
 import type { Person } from "@/models/types";
 
 const railButton =
-    "inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:outline-white";
+    "inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-white";
 
 export default function WorkspaceNavRail({
     person,
@@ -63,7 +63,7 @@ export default function WorkspaceNavRail({
                     type="button"
                     aria-label="Admin dashboard"
                     title="Admin dashboard"
-                    className={railButton}
+                    className={`${railButton} text-white`}
                     onClick={onOpenAdmin}
                 >
                     <Icon name="org" />
@@ -72,7 +72,7 @@ export default function WorkspaceNavRail({
             <button
                 aria-label={`Notifications ${person.notifications ? "on" : "off"}. Open notification settings`}
                 title="Notifications"
-                className={railButton}
+                className={`${railButton} text-white`}
                 onClick={onNotify}
             >
                 <Icon name={person.notifications ? "bell" : "bellOff"} />
@@ -89,7 +89,7 @@ export default function WorkspaceNavRail({
                 <button
                     aria-label="Sign out"
                     title="Sign out"
-                    className={railButton}
+                    className={`${railButton} text-white`}
                     onClick={onSignOut}
                 >
                     <Icon name="logout" />
