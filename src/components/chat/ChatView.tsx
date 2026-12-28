@@ -10,6 +10,7 @@ import {
     type KeyboardEvent,
     type SetStateAction,
 } from "react";
+import { upload as uploadBlobClient } from "@vercel/blob/client";
 import { useAppState } from "@/components/AppStateProvider";
 import type { Message, MessageAttachment, Person, Thread } from "@/models/types";
 import { directHead } from "@/models/organization";
@@ -45,50 +46,31 @@ type FailedSend = {
     recipientIds: string[];
 };
 
-function uploadAttachment(file: File, onProgress: (percentage: number) => void) {
-    return new Promise<UploadedAttachment>((resolve, reject) => {
-        const form = new FormData();
-        form.set("kind", "attachment");
-        form.set("file", file);
+function sanitizeUploadName(value: string) {
+    return (
+        value
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "") || "file"
+    );
+}
 
-        const request = new XMLHttpRequest();
-        request.open("POST", "/api/blob/upload");
-        request.responseType = "json";
-        request.upload.onprogress = (event) => {
-            if (event.lengthComputable && event.total > 0) {
-                onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
-            }
-        };
-        request.onload = () => {
-            if (request.status < 200 || request.status >= 300 || !request.response) {
-                console.error("Attachment upload request failed:", {
-                    fileSize: file.size,
-                    fileType: file.type,
-                    status: request.status,
-                });
-                reject(new Error("Attachment upload failed."));
-                return;
-            }
-
-            const blob = request.response as {
-                url: string;
-                pathname: string;
-                contentType: string;
-                size: number;
-            };
-            onProgress(100);
-            resolve({
-                name: file.name,
-                size: blob.size,
-                type: blob.contentType,
-                url: blob.url,
-                pathname: blob.pathname,
-            });
-        };
-        request.onerror = () => reject(new Error("Attachment upload failed."));
-        request.onabort = () => reject(new Error("Attachment upload was cancelled."));
-        request.send(form);
-    });
+function uploadAttachment(userId: string, file: File, onProgress: (percentage: number) => void) {
+    const pathname = `attachments/${sanitizeUploadName(userId)}/${Date.now()}-${crypto.randomUUID()}-${sanitizeUploadName(file.name)}`;
+    return uploadBlobClient(pathname, file, {
+        access: "private",
+        contentType: file.type || "application/octet-stream",
+        handleUploadUrl: "/api/blob/client-upload",
+        multipart: true,
+        onUploadProgress: ({ percentage }) => onProgress(Math.round(percentage)),
+    }).then((blob) => ({
+        name: file.name,
+        size: file.size,
+        type: blob.contentType || file.type || "application/octet-stream",
+        url: blob.url,
+        pathname: blob.pathname,
+    }));
 }
 
 type Props = {
@@ -112,6 +94,9 @@ export default function ChatView({ person, people, messages, setMessages, notify
     const [failedSends, setFailedSends] = useState<Record<string, FailedSend>>({});
     const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
     const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+    const [selectionMode, setSelectionMode] = useState(false);
+    const [selectedMessageIds, setSelectedMessageIds] = useState<Set<string>>(new Set());
+    const [deletingMessages, setDeletingMessages] = useState(false);
     const retryingRef = useRef(new Set<string>());
     const uploadedFilesRef = useRef(new Map<string, Array<UploadedAttachment | undefined>>());
     const [error, setError] = useState("");
@@ -169,6 +154,8 @@ export default function ChatView({ person, people, messages, setMessages, notify
         setDraft("");
         setFiles([]);
         setError("");
+        setSelectionMode(false);
+        setSelectedMessageIds(new Set());
         const unreadIds = messages
             .filter((m) => threadKeyOf(m, person.id) === key && isUnreadFor(m, person.id))
             .map((m) => m.id);
@@ -200,7 +187,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 if (!attachment) {
                     const progressKey = `${message.id}:${index}`;
                     setUploadProgress((previous) => ({ ...previous, [progressKey]: 0 }));
-                    attachment = await uploadAttachment(file, (percentage) => {
+                    attachment = await uploadAttachment(person.id, file, (percentage) => {
                         setUploadProgress((previous) => ({
                             ...previous,
                             [progressKey]: percentage,
@@ -360,6 +347,62 @@ export default function ChatView({ person, people, messages, setMessages, notify
         setFiles((previous) => previous.filter((_, i) => i !== index));
     }
 
+    function toggleSelectionMode() {
+        setSelectionMode((previous) => !previous);
+        setSelectedMessageIds(new Set());
+    }
+
+    function toggleMessageSelection(messageId: string) {
+        const message = messages.find((item) => item.id === messageId);
+        if (
+            !message ||
+            message.from !== person.id ||
+            failedSends[messageId] ||
+            retryingRef.current.has(messageId)
+        ) {
+            return;
+        }
+        setSelectedMessageIds((previous) => {
+            const next = new Set(previous);
+            if (next.has(messageId)) next.delete(messageId);
+            else next.add(messageId);
+            return next;
+        });
+    }
+
+    async function deleteSelectedMessages() {
+        const messageIds = [...selectedMessageIds];
+        if (!messageIds.length || deletingMessages) return;
+        if (
+            !window.confirm(
+                `Delete ${messageIds.length === 1 ? "this message" : `these ${messageIds.length} messages`} for everyone? This can't be undone.`,
+            )
+        ) {
+            return;
+        }
+
+        setDeletingMessages(true);
+        try {
+            const response = await fetch("/api/messages", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messageIds }),
+            });
+            if (!response.ok) throw new Error("Message deletion failed.");
+            const result = (await response.json()) as { messageIds: string[] };
+            const deleted = new Set(result.messageIds);
+            setMessages((previous) => previous.filter((message) => !deleted.has(message.id)));
+            setSelectionMode(false);
+            setSelectedMessageIds(new Set());
+            notify(result.messageIds.length === 1 ? "Message deleted." : "Messages deleted.");
+        } catch (error) {
+            console.error("Failed to delete selected messages:", error);
+            notify("We couldn't delete those messages. Please try again.");
+        } finally {
+            setDeletingMessages(false);
+        }
+    }
+
     return (
         <>
             <ChatSidebar
@@ -389,6 +432,12 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 files={files}
                 error={error}
                 uploadProgress={uploadProgress}
+                selectionMode={selectionMode}
+                selectedMessageIds={selectedMessageIds}
+                deletingMessages={deletingMessages}
+                onToggleSelectionMode={toggleSelectionMode}
+                onToggleMessageSelection={toggleMessageSelection}
+                onDeleteSelectedMessages={deleteSelectedMessages}
                 failedMessageIds={new Set(Object.keys(failedSends))}
                 retryingMessageIds={retryingIds}
                 onRetryMessage={retryMessage}

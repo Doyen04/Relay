@@ -11,6 +11,10 @@ import MessageStatus from "./MessageStatus";
 type Props = {
     message: Message;
     uploadProgress: Record<string, number>;
+    selectionMode: boolean;
+    selectable: boolean;
+    selected: boolean;
+    onToggleSelection: () => void;
     mine: boolean;
     grouped: boolean;
     sender?: Person;
@@ -27,6 +31,10 @@ type Props = {
 export default function MessageBubble({
     message: m,
     uploadProgress,
+    selectionMode,
+    selectable,
+    selected,
+    onToggleSelection,
     mine,
     grouped,
     sender,
@@ -50,11 +58,22 @@ export default function MessageBubble({
                 ) : (
                     <Avatar person={sender} size="sm" />
                 ))}
+            {mine && selectionMode && selectable && (
+                <label className="mb-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-cream">
+                    <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={onToggleSelection}
+                        aria-label={`Select message sent ${clock(m.time)}`}
+                        className="size-4 cursor-pointer accent-violet"
+                    />
+                </label>
+            )}
             <div
                 className={`flex min-w-0 max-w-[min(82%,36rem)] flex-col ${mine ? "items-end" : "items-start"}`}
             >
                 <div
-                    className={`min-w-0 max-w-full rounded-[22px] px-4 py-2.5 ${mine ? "rounded-br-md bg-violet text-white" : "rounded-bl-md border border-sand bg-cream text-ink"} ${highlighted ? "ring-2 ring-violet ring-offset-2" : ""}`}
+                    className={`min-w-0 max-w-full rounded-[22px] px-4 py-2.5 ${mine ? "rounded-br-md bg-violet text-white" : "rounded-bl-md border border-sand bg-cream text-ink"} ${highlighted || selected ? "ring-2 ring-violet ring-offset-2" : ""}`}
                 >
                     {m.forwarded && (
                         <div

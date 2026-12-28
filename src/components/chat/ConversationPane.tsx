@@ -22,6 +22,12 @@ type Props = {
     files: File[];
     error: string;
     uploadProgress: Record<string, number>;
+    selectionMode: boolean;
+    selectedMessageIds: Set<string>;
+    deletingMessages: boolean;
+    onToggleSelectionMode: () => void;
+    onToggleMessageSelection: (messageId: string) => void;
+    onDeleteSelectedMessages: () => void;
     failedMessageIds: Set<string>;
     retryingMessageIds: Set<string>;
     onRetryMessage: (messageId: string) => void;
@@ -58,6 +64,12 @@ export default function ConversationPane(props: Props) {
         files,
         error,
         uploadProgress,
+        selectionMode,
+        selectedMessageIds,
+        deletingMessages,
+        onToggleSelectionMode,
+        onToggleMessageSelection,
+        onDeleteSelectedMessages,
         failedMessageIds,
         retryingMessageIds,
         onRetryMessage,
@@ -111,6 +123,12 @@ export default function ConversationPane(props: Props) {
                         departments={departments}
                         infoId={infoId}
                         uploadProgress={uploadProgress}
+                        selectionMode={selectionMode}
+                        selectedMessageIds={selectedMessageIds}
+                        deletingMessages={deletingMessages}
+                        onToggleSelectionMode={onToggleSelectionMode}
+                        onToggleMessageSelection={onToggleMessageSelection}
+                        onDeleteSelectedMessages={onDeleteSelectedMessages}
                         failedMessageIds={failedMessageIds}
                         retryingMessageIds={retryingMessageIds}
                         onRetryMessage={onRetryMessage}

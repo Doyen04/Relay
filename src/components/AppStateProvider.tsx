@@ -177,6 +177,11 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
         const onConnect = () => setRealtimeStatus("connected");
         const onDisconnect = () => setRealtimeStatus("reconnecting");
         const onSync = (incoming: Message[]) => incoming.forEach(mergeMessage);
+        const onDeleted = (event: { messageIds?: string[] }) => {
+            if (!Array.isArray(event?.messageIds)) return;
+            const deletedIds = new Set(event.messageIds);
+            setMessages((previous) => previous.filter((message) => !deletedIds.has(message.id)));
+        };
         let polling = false;
         const pollMessages = async () => {
             if (socket.connected || polling) return;
@@ -201,6 +206,7 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
         socket.on("message:created", mergeMessage);
         socket.on("message:updated", mergeMessage);
         socket.on("message:sync", onSync);
+        socket.on("message:deleted", onDeleted);
         socket.connect();
 
         return () => {
@@ -212,6 +218,7 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
             socket.off("message:created", mergeMessage);
             socket.off("message:updated", mergeMessage);
             socket.off("message:sync", onSync);
+            socket.off("message:deleted", onDeleted);
             if (socketRef.current === socket) socketRef.current = null;
         };
     }, [user]);
