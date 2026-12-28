@@ -84,7 +84,7 @@ export default function WorkspaceShell({
     }
 
     return (
-        <div className="flex h-dvh overflow-hidden bg-white text-ink">
+        <div className="flex h-dvh flex-col overflow-hidden bg-white text-ink md:flex-row">
             <WorkspaceNavRail
                 person={person}
                 isAdmin={person.isAdmin}
@@ -96,13 +96,15 @@ export default function WorkspaceShell({
                 onSignOut={signOut}
             />
 
-            <ChatView
-                person={person}
-                people={people}
-                messages={messages}
-                setMessages={setMessages}
-                notify={setToast}
-            />
+            <main className="order-first flex min-h-0 min-w-0 flex-1 md:order-last">
+                <ChatView
+                    person={person}
+                    people={people}
+                    messages={messages}
+                    setMessages={setMessages}
+                    notify={setToast}
+                />
+            </main>
 
             <ToastRegion toast={toast} />
 

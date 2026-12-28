@@ -2,7 +2,7 @@
 
 import type { Person, Thread } from "@/models/types";
 import Icon from "@/components/ui/Icon";
-import ProfileCard from "@/components/ui/ProfileCard";
+
 import ChatSearchFilters from "./ChatSearchFilters";
 import ThreadList from "./ThreadList";
 
@@ -67,7 +67,6 @@ export default function ChatSidebar({
                 title={title}
                 onOpen={onOpen}
             />
-            <ProfileCard person={person} />
         </aside>
     );
 }

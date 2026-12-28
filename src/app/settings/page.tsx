@@ -55,6 +55,8 @@ export default function Page() {
         avatarImage: person?.avatarImage ?? "",
     }));
     const [saved, setSaved] = useState(false);
+    const [avatarSaving, setAvatarSaving] = useState(false);
+    const [avatarMessage, setAvatarMessage] = useState("");
     const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
     const [passwordMessage, setPasswordMessage] = useState("");
     const [showPasswords, setShowPasswords] = useState(false);
@@ -90,6 +92,7 @@ export default function Page() {
     function readAvatar(event: ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         if (!file) return;
+        setAvatarMessage("");
         const reader = new FileReader();
         reader.onload = () =>
             setForm((previous) => ({
@@ -113,6 +116,23 @@ export default function Page() {
             window.setTimeout(() => setSaved(false), 2500);
         } catch (err) {
             console.error("Failed to save profile:", err);
+        }
+    }
+
+    async function saveAvatar(event: FormEvent) {
+        event.preventDefault();
+        setAvatarSaving(true);
+        setAvatarMessage("");
+        try {
+            await updateUser(current.id, {
+                avatarColor: form.avatarColor,
+                avatarImage: form.avatarImage || null,
+            });
+            setAvatarMessage("Avatar saved.");
+        } catch {
+            setAvatarMessage("Couldn’t save your avatar. Please try again.");
+        } finally {
+            setAvatarSaving(false);
         }
     }
 
@@ -250,10 +270,10 @@ export default function Page() {
                     </Section>
 
                     <Section id="avatar" title="Avatar">
-                        <form onSubmit={saveProfile}>
+                        <form onSubmit={saveAvatar}>
                             <div className="grid gap-6 sm:grid-cols-[9rem_1fr] sm:items-center">
                                 <div className="mx-auto grid size-36 place-items-center rounded-3xl bg-gradient-to-br from-lilac to-sand sm:mx-0">
-                                    <span className="rounded-full ring-4 ring-white shadow-md">
+                                    <span className="rounded-full border-4 border-white">
                                         <Avatar person={{ ...current, ...form }} size="lg" />
                                     </span>
                                 </div>
@@ -272,13 +292,14 @@ export default function Page() {
                                                         type="button"
                                                         aria-label={`${tone} avatar`}
                                                         aria-pressed={active}
-                                                        onClick={() =>
+                                                        onClick={() => {
                                                             setForm({
                                                                 ...form,
                                                                 avatarColor: tone,
                                                                 avatarImage: "",
-                                                            })
-                                                        }
+                                                            });
+                                                            setAvatarMessage("");
+                                                        }}
                                                         className={`grid size-10 cursor-pointer place-items-center rounded-full border-2 transition-transform hover:scale-105 ${avatarSwatches[tone]} ${active ? "border-violet ring-2 ring-lilac" : "border-white ring-1 ring-line"}`}
                                                     >
                                                         {active && (
@@ -312,9 +333,10 @@ export default function Page() {
                                             <button
                                                 type="button"
                                                 className={secondary}
-                                                onClick={() =>
-                                                    setForm({ ...form, avatarImage: "" })
-                                                }
+                                                onClick={() => {
+                                                    setForm({ ...form, avatarImage: "" });
+                                                    setAvatarMessage("");
+                                                }}
                                             >
                                                 <Icon name="close" /> Remove photo
                                             </button>
@@ -322,17 +344,17 @@ export default function Page() {
                                     </div>
                                 </div>
                             </div>
-                            <div className="mt-6 flex items-center justify-end gap-3 border-t border-line pt-5">
-                                {saved && (
+                            <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
+                                {avatarMessage && (
                                     <span
                                         aria-live="polite"
-                                        className="text-sm font-semibold text-muted"
+                                        className={`text-sm font-semibold ${avatarMessage.startsWith("Couldn’t") ? "text-danger" : "text-muted"}`}
                                     >
-                                        Saved
+                                        {avatarMessage}
                                     </span>
                                 )}
-                                <button className={primary} type="submit">
-                                    Save avatar
+                                <button className={primary} type="submit" disabled={avatarSaving}>
+                                    {avatarSaving ? "Saving…" : "Save avatar"}
                                 </button>
                             </div>
                         </form>

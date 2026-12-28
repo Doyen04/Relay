@@ -31,10 +31,10 @@ export default function WorkspaceNavRail({
     return (
         <nav
             aria-label="Main"
-            className="flex w-16 shrink-0 flex-col items-center gap-2 bg-violet py-4 text-white sm:w-[72px]"
+            className="order-last flex h-[calc(4rem+env(safe-area-inset-bottom))] w-full shrink-0 flex-row items-center justify-around border-t border-white/15 bg-violet px-2 pt-2 pb-[env(safe-area-inset-bottom)] text-white md:order-first md:h-auto md:w-[72px] md:flex-col md:justify-start md:gap-2 md:border-0 md:px-0 md:py-4"
         >
             <span
-                className="mb-3 grid size-10 place-items-center rounded-xl bg-cream text-violet"
+                className="hidden size-10 place-items-center rounded-xl bg-cream text-violet md:mb-3 md:grid"
                 title="Relay"
             >
                 <Icon name="layers" size={22} />
@@ -77,7 +77,7 @@ export default function WorkspaceNavRail({
             >
                 <Icon name={person.notifications ? "bell" : "bellOff"} />
             </button>
-            <div className="mt-auto flex flex-col items-center gap-3">
+            <div className="ml-auto flex flex-row items-center gap-1 md:ml-0 md:mt-auto md:flex-col md:gap-3">
                 <button
                     aria-label="Account settings"
                     title="Account settings"

@@ -102,37 +102,14 @@ type SocketAck = { ok: boolean; error?: string; message?: Message };
 
 class RejectedSocketRequest extends Error {}
 
-function waitForSocket(socket: Socket) {
-    if (socket.connected) return Promise.resolve();
-    return new Promise<void>((resolve) => socket.once("connect", resolve));
-}
-
-async function emitWithRetry(socket: Socket, event: string, payload: unknown): Promise<SocketAck> {
-    let attempt = 0;
-    while (true) {
-        await waitForSocket(socket);
-        try {
-            const result = await new Promise<SocketAck>((resolve, reject) => {
-                (socket.timeout(15_000) as Socket).emit(
-                    event,
-                    payload,
-                    (error: Error | null, response: SocketAck) => {
-                        if (error) reject(error);
-                        else resolve(response);
-                    },
-                );
-            });
-            if (!result.ok)
-                throw new RejectedSocketRequest(result.error ?? "Request was rejected.");
-            return result;
-        } catch (error) {
-            if (error instanceof RejectedSocketRequest) throw error;
-            attempt += 1;
-            await new Promise((resolve) =>
-                window.setTimeout(resolve, Math.min(500 * 2 ** attempt, 5000)),
-            );
-        }
-    }
+function emitSocketOnce(socket: Socket, event: string, payload: unknown): Promise<SocketAck> {
+    if (!socket.connected) return Promise.reject(new Error("Realtime connection is not ready."));
+    return new Promise((resolve, reject) => {
+        socket.timeout(5000).emit(event, payload, (error: Error | null, response: SocketAck) => {
+            if (error) reject(error);
+            else resolve(response);
+        });
+    });
 }
 
 export default function AppStateProvider({ children }: { children: ReactNode }) {
@@ -200,6 +177,23 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
         const onConnect = () => setRealtimeStatus("connected");
         const onDisconnect = () => setRealtimeStatus("reconnecting");
         const onSync = (incoming: Message[]) => incoming.forEach(mergeMessage);
+        let polling = false;
+        const pollMessages = async () => {
+            if (socket.connected || polling) return;
+            polling = true;
+            try {
+                const response = await fetch("/api/messages", { cache: "no-store" });
+                if (response.ok) {
+                    const incoming = (await response.json()) as Message[];
+                    incoming.forEach(mergeMessage);
+                }
+            } catch {
+                // Realtime and HTTP polling retry independently while the network recovers.
+            } finally {
+                polling = false;
+            }
+        };
+        const pollTimer = window.setInterval(() => void pollMessages(), 5000);
 
         socket.on("connect", onConnect);
         socket.on("disconnect", onDisconnect);
@@ -210,6 +204,7 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
         socket.connect();
 
         return () => {
+            window.clearInterval(pollTimer);
             socket.disconnect();
             socket.off("connect", onConnect);
             socket.off("disconnect", onDisconnect);
@@ -313,14 +308,36 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
 
     const sendMessage = useCallback(async (payload: SendMessagePayload): Promise<Message> => {
         const socket = socketRef.current;
-        if (!socket) throw new Error("Realtime messaging is not available.");
-        const result = await emitWithRetry(socket, "message:send", payload);
-        if (!result.message) throw new Error("The server did not confirm this message.");
-        const created = result.message;
+        let created: Message | undefined;
+
+        if (socket?.connected) {
+            try {
+                const result = await emitSocketOnce(socket, "message:send", payload);
+                if (!result.ok) {
+                    throw new RejectedSocketRequest(result.error ?? "Message was rejected.");
+                }
+                created = result.message;
+            } catch (error) {
+                if (error instanceof RejectedSocketRequest) throw error;
+            }
+        }
+
+        if (!created) {
+            const response = await fetch("/api/messages", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                throw new Error(await readError(response, "We couldn’t send your message."));
+            }
+            created = (await response.json()) as Message;
+        }
+
         setMessages((previous) => {
-            const index = previous.findIndex((item) => item.id === created.id);
-            if (index < 0) return [...previous, created].sort((a, b) => a.time - b.time);
-            return previous.map((item) => (item.id === created.id ? created : item));
+            const index = previous.findIndex((item) => item.id === created!.id);
+            if (index < 0) return [...previous, created!].sort((a, b) => a.time - b.time);
+            return previous.map((item) => (item.id === created!.id ? created! : item));
         });
         return created;
     }, []);
@@ -330,8 +347,23 @@ export default function AppStateProvider({ children }: { children: ReactNode }) 
             if (messageIds.length === 0) return;
             if (viewerId !== user) throw new Error("You can only update your own read receipts.");
             const socket = socketRef.current;
-            if (!socket) throw new Error("Realtime messaging is not available.");
-            await emitWithRetry(socket, "message:read", messageIds);
+            if (socket?.connected) {
+                try {
+                    const result = await emitSocketOnce(socket, "message:read", messageIds);
+                    if (result.ok) return;
+                } catch {
+                    // Fall through to the authenticated HTTP path if the socket is unavailable.
+                }
+            }
+
+            const response = await fetch("/api/messages/read", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ viewerId, messageIds }),
+            });
+            if (!response.ok) {
+                throw new Error(await readError(response, "Failed to update read receipts."));
+            }
         },
         [user],
     );

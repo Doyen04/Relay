@@ -90,10 +90,10 @@ export default function ConversationPane(props: Props) {
                             className="border-b border-line bg-cream px-4 py-2 text-center text-xs font-semibold text-muted"
                         >
                             {realtimeStatus === "reconnecting"
-                                ? "Reconnecting — messages will retry automatically."
+                                ? "Reconnecting — messages are saved, and updates are checked periodically."
                                 : realtimeStatus === "connecting"
-                                  ? "Connecting to live messages…"
-                                  : "Live messages are unavailable."}
+                                  ? "Connecting to live messages… You can still send messages."
+                                  : "Live updates are unavailable. Messages can still be sent."}
                         </p>
                     )}
                     <MessageList
