@@ -155,8 +155,12 @@ export default function ChatView({ person, people, messages, setMessages, notify
                         body: form,
                     });
                     if (!response.ok) {
-                        const body = await response.json().catch(() => null);
-                        throw new Error(body?.error ?? `Failed to upload ${file.name}.`);
+                        console.error("Attachment upload request failed:", {
+                            fileSize: file.size,
+                            fileType: file.type,
+                            status: response.status,
+                        });
+                        throw new Error("Attachment upload failed.");
                     }
                     const blob = (await response.json()) as {
                         url: string;
@@ -192,10 +196,11 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 })),
             });
         } catch (err) {
+            console.error("Failed to send message with attachments:", err);
             setMessages((previous) => previous.filter((item) => item.id !== message.id));
             setDraft(text);
             setFiles(selectedFiles);
-            setError(err instanceof Error ? err.message : "Failed to send message.");
+            setError("We couldn't send your message. Please try again.");
         } finally {
             previews.forEach((file) => {
                 if (file.url?.startsWith("blob:")) URL.revokeObjectURL(file.url);
@@ -228,8 +233,9 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 pathname: file.pathname,
             })),
         }).catch((err) => {
+            console.error("Failed to forward message:", err);
             setMessages((previous) => previous.filter((item) => item.id !== message.id));
-            notify(err instanceof Error ? err.message : "Failed to forward message.");
+            notify("We couldn't forward that message. Please try again.");
         });
 
         setForwarding(null);

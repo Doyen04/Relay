@@ -69,12 +69,10 @@ export function attachMessagingSocket(server: HttpServer) {
                     acknowledge?.({ ok: true });
                 })
                 .catch((error) => {
+                    console.error("Failed to update read receipts:", error);
                     acknowledge?.({
                         ok: false,
-                        error:
-                            error instanceof Error
-                                ? error.message
-                                : "Failed to update read receipts.",
+                        error: "Unable to update read receipts. Please try again.",
                     });
                 });
         });
@@ -90,9 +88,10 @@ export function attachMessagingSocket(server: HttpServer) {
                     acknowledge?.({ ok: true, message });
                 })
                 .catch((error) => {
+                    console.error("Failed to send realtime message:", error);
                     acknowledge?.({
                         ok: false,
-                        error: error instanceof Error ? error.message : "Failed to send message.",
+                        error: "Unable to send your message. Please try again.",
                     });
                 });
         });

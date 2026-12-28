@@ -5,7 +5,7 @@ import { fileSize } from "@/models/format";
 import Icon from "@/components/ui/Icon";
 
 function download(file: MessageAttachment) {
-    if (file.url) {
+    if (file.url?.startsWith("blob:") || (file.url && !file.pathname)) {
         const link = document.createElement("a");
         link.href = file.url;
         link.download = file.name;
@@ -14,12 +14,10 @@ function download(file: MessageAttachment) {
         link.click();
         return;
     }
-    if (file.url) {
+    if (file.pathname) {
         const link = document.createElement("a");
-        link.href = file.url;
+        link.href = `/api/attachments/${encodeURIComponent(file.id)}`;
         link.download = file.name;
-        link.target = "_blank";
-        link.rel = "noreferrer";
         link.click();
         return;
     }

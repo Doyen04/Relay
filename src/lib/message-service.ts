@@ -46,7 +46,7 @@ async function validateAttachmentReferences(userId: string, message: CreateMessa
         const urlPathname = decodeURIComponent(url.pathname).replace(/^\/+/, "");
         if (
             url.protocol !== "https:" ||
-            !url.hostname.endsWith(".public.blob.vercel-storage.com") ||
+            !url.hostname.endsWith(".blob.vercel-storage.com") ||
             url.username ||
             url.password ||
             url.search ||

@@ -51,7 +51,7 @@ export async function uploadAvatar(userId: string, file: File): Promise<BlobUplo
 
     const pathname = `avatars/${sanitizeFilename(userId)}/${Date.now()}-${sanitizeFilename(file.name)}`;
     const blob = await put(pathname, file, {
-        access: "public",
+        access: "private",
         addRandomSuffix: true,
         contentType: file.type,
     });
@@ -72,7 +72,7 @@ export async function uploadAttachment(userId: string, file: File): Promise<Blob
     const contentType = file.type || "application/octet-stream";
     const pathname = `attachments/${sanitizeFilename(userId)}/${Date.now()}-${sanitizeFilename(file.name)}`;
     const blob = await put(pathname, file, {
-        access: "public",
+        access: "private",
         addRandomSuffix: true,
         contentType,
     });

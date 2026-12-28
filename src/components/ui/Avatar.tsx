@@ -10,6 +10,19 @@ const tones: Record<AvatarTone, string> = {
 const fallbackTones: AvatarTone[] = ["lilac", "sand", "violet", "plum"];
 const sizes = { sm: "size-8 text-[11px]", md: "size-11 text-sm", lg: "size-16 text-lg" };
 
+function getAvatarSrc(image: string | undefined, userId: string | undefined) {
+    if (!image || !userId) return image;
+    try {
+        const url = new URL(image);
+        if (url.hostname.endsWith(".private.blob.vercel-storage.com")) {
+            return `/api/users/${encodeURIComponent(userId)}/avatar`;
+        }
+    } catch {
+        return image;
+    }
+    return image;
+}
+
 export default function Avatar({
     person,
     group = false,
@@ -23,6 +36,7 @@ export default function Avatar({
 }) {
     const seed = [...(person?.id ?? "")].reduce((sum, char) => sum + char.charCodeAt(0), 0);
     const tone = tones[person?.avatarColor ?? fallbackTones[seed % fallbackTones.length]];
+    const avatarSrc = getAvatarSrc(person?.avatarImage, person?.id);
     const initials = person
         ? person.name
               .split(" ")
@@ -36,11 +50,7 @@ export default function Avatar({
                 className={`grid place-items-center overflow-hidden rounded-full font-bold ${sizes[size]} ${tone}`}
             >
                 {person?.avatarImage ? (
-                    <img
-                        alt=""
-                        className="size-full rounded-full object-cover"
-                        src={person.avatarImage}
-                    />
+                    <img alt="" className="size-full rounded-full object-cover" src={avatarSrc} />
                 ) : group ? (
                     <Icon name="users" size={size === "sm" ? 16 : 20} />
                 ) : (
