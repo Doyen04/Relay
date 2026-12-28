@@ -5,6 +5,8 @@ import { deleteBlob } from "@/lib/blob";
 import { prisma } from "@/lib/prisma";
 import { createAuthorizedMessage } from "@/lib/message-service";
 import { getMessagingIo } from "@/lib/socket-server";
+import { mapMessage } from "@/lib/mappers";
+import { editMessageSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,6 +126,74 @@ export async function DELETE(request: NextRequest) {
         console.error("Bulk message deletion failed:", { userId: session.user.id, error });
         return NextResponse.json(
             { error: "We couldn't delete those messages. Please try again." },
+            { status: 500 },
+        );
+    }
+}
+
+export async function PATCH(request: NextRequest) {
+    const session = await getRequestSession(request);
+    if (!session) {
+        return NextResponse.json({ error: "Sign in is required." }, { status: 401 });
+    }
+    if (!session.user.emailVerified) {
+        return NextResponse.json(
+            { error: "Verify your email before continuing." },
+            { status: 403 },
+        );
+    }
+
+    const parsed = editMessageSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+        return NextResponse.json(
+            { error: "Enter a message up to 5,000 characters." },
+            { status: 400 },
+        );
+    }
+
+    try {
+        const existing = await prisma.message.findFirst({
+            where: { id: parsed.data.messageId, senderId: session.user.id },
+            select: {
+                forwardedBody: true,
+                attachments: { select: { id: true } },
+            },
+        });
+        if (!existing) {
+            return NextResponse.json({ error: "Message not found." }, { status: 404 });
+        }
+        if (!parsed.data.body && !existing.forwardedBody && !existing.attachments.length) {
+            return NextResponse.json(
+                { error: "A message needs text or an attachment." },
+                { status: 400 },
+            );
+        }
+
+        const updated = await prisma.message.updateMany({
+            where: { id: parsed.data.messageId, senderId: session.user.id },
+            data: { body: parsed.data.body, editedAt: new Date() },
+        });
+        if (updated.count !== 1) {
+            return NextResponse.json({ error: "Message not found." }, { status: 404 });
+        }
+
+        const row = await prisma.message.findUnique({
+            where: { id: parsed.data.messageId },
+            include: { recipients: true, attachments: true },
+        });
+        if (!row) {
+            return NextResponse.json({ error: "Message not found." }, { status: 404 });
+        }
+
+        const message = mapMessage(row);
+        getMessagingIo()
+            ?.to([message.from, ...message.to.map((receipt) => receipt.id)])
+            .emit("message:updated", message);
+        return NextResponse.json(message);
+    } catch (error) {
+        console.error("Message edit failed:", { userId: session.user.id, error });
+        return NextResponse.json(
+            { error: "We couldn't save that edit. Please try again." },
             { status: 500 },
         );
     }

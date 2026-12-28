@@ -33,6 +33,7 @@ import Modal from "@/components/ui/Modal";
 import { secondary } from "@/styles/ui-classes";
 import NewChatDialog from "./NewChatDialog";
 import ForwardDialog from "./ForwardDialog";
+import MessageContextMenu from "./MessageContextMenu";
 
 type UploadedAttachment = {
     name: string;
@@ -81,9 +82,17 @@ type Props = {
     messages: Message[];
     setMessages: Dispatch<SetStateAction<Message[]>>;
     notify: (text: string) => void;
+    onConversationOpenChange: (isOpen: boolean) => void;
 };
 
-export default function ChatView({ person, people, messages, setMessages, notify }: Props) {
+export default function ChatView({
+    person,
+    people,
+    messages,
+    setMessages,
+    notify,
+    onConversationOpenChange,
+}: Props) {
     const { departments, sendMessage, markRead, realtimeStatus } = useAppState();
     const [activeKey, setActiveKey] = useState("");
     const [query, setQuery] = useState("");
@@ -91,6 +100,15 @@ export default function ChatView({ person, people, messages, setMessages, notify
     const [infoId, setInfoId] = useState("");
     const [newChat, setNewChat] = useState(false);
     const [forwarding, setForwarding] = useState<Message | null>(null);
+    const [contextMenu, setContextMenu] = useState<{
+        messageId: string;
+        x: number;
+        y: number;
+    } | null>(null);
+    const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+    const [editBody, setEditBody] = useState("");
+    const [editError, setEditError] = useState("");
+    const [savingEdit, setSavingEdit] = useState(false);
     const [draft, setDraft] = useState("");
     const [files, setFiles] = useState<File[]>([]);
     const [failedSends, setFailedSends] = useState<Record<string, FailedSend>>({});
@@ -128,6 +146,72 @@ export default function ChatView({ person, people, messages, setMessages, notify
         canReplyTo(person, recipients as Person[], departments);
     const other = active?.ids.length === 1 ? recipients[0] : undefined;
     const infoMessage = active?.messages.find((m) => m.id === infoId && m.from === person.id);
+    const contextMessage = contextMenu
+        ? messages.find((message) => message.id === contextMenu.messageId)
+        : undefined;
+    const canEditContextMessage =
+        !!contextMessage &&
+        contextMessage.from === person.id &&
+        !failedSends[contextMessage.id] &&
+        !retryingIds.has(contextMessage.id);
+    const contextMenuItems = contextMessage
+        ? [
+              ...(canEditContextMessage
+                  ? [
+                        {
+                            label: "Edit message",
+                            onSelect: () => editMessage(contextMessage),
+                        },
+                        {
+                            label: "Select message",
+                            onSelect: () => startMessageSelection(contextMessage.id),
+                        },
+                        {
+                            label: "Delete message",
+                            danger: true,
+                            onSelect: () => requestDeleteMessage(contextMessage.id),
+                        },
+                        {
+                            label: "Message info",
+                            onSelect: () => setInfoId(contextMessage.id),
+                        },
+                    ]
+                  : []),
+              ...(contextMessage.body
+                  ? [
+                        {
+                            label: "Copy text",
+                            onSelect: () => void copyMessageText(contextMessage.body),
+                        },
+                    ]
+                  : []),
+              ...(contextMessage.files.length
+                  ? [
+                        {
+                            label: "Copy attachment names",
+                            onSelect: () =>
+                                void copyMessageText(
+                                    contextMessage.files.map((file) => file.name).join("\n"),
+                                ),
+                        },
+                    ]
+                  : []),
+              ...(contextMessage.from !== person.id &&
+              person.role === "Department head" &&
+              team.length > 0
+                  ? [
+                        {
+                            label: "Forward to my team",
+                            onSelect: () => setForwarding(contextMessage),
+                        },
+                    ]
+                  : []),
+          ]
+        : [];
+
+    useEffect(() => {
+        onConversationOpenChange(Boolean(activeKey));
+    }, [activeKey, onConversationOpenChange]);
 
     useEffect(() => {
         const el = scrollRef.current;
@@ -387,6 +471,69 @@ export default function ChatView({ person, people, messages, setMessages, notify
         });
     }
 
+    async function copyMessageText(value: string) {
+        try {
+            await navigator.clipboard.writeText(value);
+            notify("Copied to clipboard.");
+        } catch (error) {
+            console.error("Failed to copy message content:", error);
+            notify("We couldn't copy that content.");
+        }
+    }
+
+    function openMessageContextMenu(messageId: string, x: number, y: number) {
+        const menuWidth = 208;
+        const menuHeight = 280;
+        setContextMenu({
+            messageId,
+            x: Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8)),
+            y: Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8)),
+        });
+    }
+
+    function editMessage(message: Message) {
+        setEditingMessage(message);
+        setEditBody(message.body);
+        setEditError("");
+    }
+
+    function requestDeleteMessage(messageId: string) {
+        setSelectionMode(true);
+        setSelectedMessageIds(new Set([messageId]));
+        setDeleteConfirmationOpen(true);
+    }
+
+    async function saveMessageEdit() {
+        if (!editingMessage || savingEdit) return;
+        const body = editBody.trim();
+        if (!body && !editingMessage.files.length && !editingMessage.forwarded?.body) {
+            setEditError("Add text or keep an attachment in the message.");
+            return;
+        }
+
+        setSavingEdit(true);
+        setEditError("");
+        try {
+            const response = await fetch("/api/messages", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messageId: editingMessage.id, body }),
+            });
+            if (!response.ok) throw new Error("Message edit failed.");
+            const updated = (await response.json()) as Message;
+            setMessages((previous) =>
+                previous.map((message) => (message.id === updated.id ? updated : message)),
+            );
+            setEditingMessage(null);
+            notify("Message updated.");
+        } catch (error) {
+            console.error("Failed to edit message:", error);
+            setEditError("We couldn’t save that edit. Please try again.");
+        } finally {
+            setSavingEdit(false);
+        }
+    }
+
     function requestDeleteSelectedMessages() {
         if (selectedMessageIds.size && !deletingMessages) setDeleteConfirmationOpen(true);
     }
@@ -453,6 +600,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 onToggleSelectionMode={toggleSelectionMode}
                 onToggleMessageSelection={toggleMessageSelection}
                 onStartMessageSelection={startMessageSelection}
+                onOpenMessageContextMenu={openMessageContextMenu}
                 onDeleteSelectedMessages={requestDeleteSelectedMessages}
                 failedMessageIds={new Set(Object.keys(failedSends))}
                 retryingMessageIds={retryingIds}
@@ -477,6 +625,14 @@ export default function ChatView({ person, people, messages, setMessages, notify
                     if (head && canSend(person, head, departments)) open(keyFor([head.id]));
                 }}
             />
+            {contextMenu && contextMessage && (
+                <MessageContextMenu
+                    x={contextMenu.x}
+                    y={contextMenu.y}
+                    items={contextMenuItems}
+                    onClose={() => setContextMenu(null)}
+                />
+            )}
             {infoMessage && (
                 <MessageInfoPanel
                     message={infoMessage}
@@ -495,6 +651,58 @@ export default function ChatView({ person, people, messages, setMessages, notify
                         window.setTimeout(() => inputRef.current?.focus(), 0);
                     }}
                 />
+            )}
+            {editingMessage && (
+                <Modal
+                    title="Edit message"
+                    close={() => {
+                        if (!savingEdit) setEditingMessage(null);
+                    }}
+                >
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void saveMessageEdit();
+                        }}
+                    >
+                        <textarea
+                            autoFocus
+                            value={editBody}
+                            onChange={(event) => setEditBody(event.target.value)}
+                            maxLength={5000}
+                            rows={5}
+                            aria-label="Message text"
+                            className="w-full resize-y rounded-xl border border-line px-3 py-2.5 text-sm leading-6 outline-none focus:border-violet"
+                        />
+                        {editError && (
+                            <p role="alert" className="mt-2 text-sm font-medium text-danger">
+                                {editError}
+                            </p>
+                        )}
+                        <div className="mt-4 flex justify-end gap-2 border-t border-line pt-4">
+                            <button
+                                type="button"
+                                className={secondary}
+                                onClick={() => setEditingMessage(null)}
+                                disabled={savingEdit}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={
+                                    savingEdit ||
+                                    (!editBody.trim() &&
+                                        !editingMessage.files.length &&
+                                        !editingMessage.forwarded?.body)
+                                }
+                                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-violet px-5 py-2 text-sm font-bold text-white hover:bg-plum disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {savingEdit ? "Saving…" : "Save changes"}
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
             )}
             {deleteConfirmationOpen && (
                 <Modal

@@ -95,6 +95,7 @@ export function mapMessage(
         to: row.recipients.map(mapReceipt),
         body: row.body,
         time: row.createdAt.getTime(),
+        editedAt: row.editedAt?.getTime(),
         files: row.attachments.map(mapAttachment),
         forwarded:
             row.forwardedFromUserId || row.forwardedBody

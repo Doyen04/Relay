@@ -125,6 +125,7 @@ model Message {
   forwardedFrom       User?    @relation("ForwardedMessages", fields: [forwardedFromUserId], references: [id], onDelete: SetNull)
   forwardedBody       String?
   createdAt           DateTime @default(now())
+  editedAt            DateTime?
 
   recipients  MessageRecipient[]
   attachments MessageAttachment[]

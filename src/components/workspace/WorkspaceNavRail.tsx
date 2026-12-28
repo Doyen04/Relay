@@ -13,6 +13,7 @@ export default function WorkspaceNavRail({
     person,
     isAdmin,
     unread,
+    conversationOpen,
     onOpenWorkspace,
     onOpenAdmin,
     onSettings,
@@ -21,6 +22,7 @@ export default function WorkspaceNavRail({
     person: Person;
     isAdmin: boolean;
     unread: number;
+    conversationOpen: boolean;
     onOpenWorkspace: () => void;
     onOpenAdmin: () => void;
     onSettings: () => void;
@@ -30,7 +32,7 @@ export default function WorkspaceNavRail({
         <>
             <nav
                 aria-label="Workspace"
-                className="order-last flex h-[calc(4rem+env(safe-area-inset-bottom))] w-full shrink-0 items-center border-t border-line bg-white px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+                className={`${conversationOpen ? "hidden" : "order-last flex"} h-[calc(4rem+env(safe-area-inset-bottom))] w-full shrink-0 items-center border-t border-line bg-white px-2 pb-[env(safe-area-inset-bottom)] md:hidden`}
             >
                 <button
                     type="button"

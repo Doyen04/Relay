@@ -17,6 +17,7 @@ type Props = {
     selected: boolean;
     onToggleSelection: () => void;
     onStartSelection: () => void;
+    onOpenContextMenu: (messageId: string, x: number, y: number) => void;
     mine: boolean;
     grouped: boolean;
     sender?: Person;
@@ -38,6 +39,7 @@ export default function MessageBubble({
     selected,
     onToggleSelection,
     onStartSelection,
+    onOpenContextMenu,
     mine,
     grouped,
     sender,
@@ -53,6 +55,7 @@ export default function MessageBubble({
     const status = mine && !failed ? messageStatus(m) : undefined;
     const holdTimer = useRef<number | null>(null);
     const pointerStart = useRef<{ x: number; y: number } | null>(null);
+    const lastPointerWasTouch = useRef(false);
 
     function clearHoldTimer() {
         if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
@@ -63,7 +66,9 @@ export default function MessageBubble({
     useEffect(() => clearHoldTimer, []);
 
     function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-        if (event.pointerType !== "touch" || !selectable || selectionMode) return;
+        lastPointerWasTouch.current = event.pointerType === "touch";
+        if (event.pointerType !== "touch") return;
+        if (!selectable || selectionMode) return;
         if (event.target instanceof Element && event.target.closest("a, button, input")) return;
         pointerStart.current = { x: event.clientX, y: event.clientY };
         holdTimer.current = window.setTimeout(() => {
@@ -84,9 +89,9 @@ export default function MessageBubble({
     }
 
     function onContextMenu(event: MouseEvent<HTMLDivElement>) {
-        if (!selectable) return;
         event.preventDefault();
-        if (!selectionMode) onStartSelection();
+        if (lastPointerWasTouch.current) return;
+        onOpenContextMenu(m.id, event.clientX, event.clientY);
     }
 
     return (
@@ -151,6 +156,7 @@ export default function MessageBubble({
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
                     <time dateTime={new Date(m.time).toISOString()}>{clock(m.time)}</time>
+                    {m.editedAt && <span className="ml-1">Edited</span>}
                     {failed && (
                         <>
                             <span className="ml-1 font-semibold text-danger">Not sent</span>

@@ -20,6 +20,7 @@ type Props = {
     onToggleSelectionMode: () => void;
     onToggleMessageSelection: (messageId: string) => void;
     onStartMessageSelection: (messageId: string) => void;
+    onOpenMessageContextMenu: (messageId: string, x: number, y: number) => void;
     onDeleteSelectedMessages: () => void;
     failedMessageIds: Set<string>;
     retryingMessageIds: Set<string>;
@@ -44,6 +45,7 @@ export default function MessageList({
     onToggleSelectionMode,
     onToggleMessageSelection,
     onStartMessageSelection,
+    onOpenMessageContextMenu,
     onDeleteSelectedMessages,
     failedMessageIds,
     retryingMessageIds,
@@ -120,6 +122,9 @@ export default function MessageList({
                                 selected={selectedMessageIds.has(m.id)}
                                 onToggleSelection={() => onToggleMessageSelection(m.id)}
                                 onStartSelection={() => onStartMessageSelection(m.id)}
+                                onOpenContextMenu={(messageId, x, y) =>
+                                    onOpenMessageContextMenu(messageId, x, y)
+                                }
                                 mine={mine}
                                 grouped={grouped}
                                 sender={find(m.from)}

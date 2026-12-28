@@ -138,6 +138,11 @@ export const createMessageSchema = z
         { message: "Message cannot be empty.", path: ["body"] },
     );
 
+export const editMessageSchema = z.object({
+    messageId: z.string().min(1).max(128),
+    body: z.string().trim().max(5000),
+});
+
 export const markMessagesReadSchema = z.object({
     viewerId: z.string().min(1, "Viewer is required."),
     messageIds: z.array(z.string().min(1)),

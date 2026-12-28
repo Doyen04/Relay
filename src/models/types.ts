@@ -42,6 +42,7 @@ export type Message = {
     to: Receipt[];
     body: string;
     time: number;
+    editedAt?: number;
     files: MessageAttachment[];
     forwarded?: { from: string; body: string };
 };

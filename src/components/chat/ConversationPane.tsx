@@ -28,6 +28,7 @@ type Props = {
     onToggleSelectionMode: () => void;
     onToggleMessageSelection: (messageId: string) => void;
     onStartMessageSelection: (messageId: string) => void;
+    onOpenMessageContextMenu: (messageId: string, x: number, y: number) => void;
     onDeleteSelectedMessages: () => void;
     failedMessageIds: Set<string>;
     retryingMessageIds: Set<string>;
@@ -71,6 +72,7 @@ export default function ConversationPane(props: Props) {
         onToggleSelectionMode,
         onToggleMessageSelection,
         onStartMessageSelection,
+        onOpenMessageContextMenu,
         onDeleteSelectedMessages,
         failedMessageIds,
         retryingMessageIds,
@@ -131,6 +133,7 @@ export default function ConversationPane(props: Props) {
                         onToggleSelectionMode={onToggleSelectionMode}
                         onToggleMessageSelection={onToggleMessageSelection}
                         onStartMessageSelection={onStartMessageSelection}
+                        onOpenMessageContextMenu={onOpenMessageContextMenu}
                         onDeleteSelectedMessages={onDeleteSelectedMessages}
                         failedMessageIds={failedMessageIds}
                         retryingMessageIds={retryingMessageIds}

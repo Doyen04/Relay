@@ -28,6 +28,7 @@ export default function WorkspaceShell({
     signOut,
 }: Props) {
     const [toast, setToast] = useState("");
+    const [conversationOpen, setConversationOpen] = useState(false);
 
     const unread = messages.filter((m) => m.to.some((r) => r.id === person.id && !r.read)).length;
 
@@ -43,6 +44,7 @@ export default function WorkspaceShell({
                 person={person}
                 isAdmin={person.isAdmin}
                 unread={unread}
+                conversationOpen={conversationOpen}
                 onOpenWorkspace={onOpenWorkspace}
                 onOpenAdmin={onOpenAdmin}
                 onSettings={onSettings}
@@ -56,6 +58,7 @@ export default function WorkspaceShell({
                     messages={messages}
                     setMessages={setMessages}
                     notify={setToast}
+                    onConversationOpenChange={setConversationOpen}
                 />
             </main>
 
