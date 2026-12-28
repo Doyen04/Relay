@@ -536,7 +536,7 @@ export default function Page() {
                             </div>
                             {!appleMobile && !appInstalled && !current.webAppInstalled && (
                                 <button
-                                    className={compactAction}
+                                    className={`${compactAction} shrink-0 whitespace-nowrap`}
                                     type="button"
                                     onClick={installApp}
                                 >
