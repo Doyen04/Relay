@@ -320,6 +320,15 @@ export default function Page() {
                     <div className="ml-auto flex items-center gap-2">
                         <Avatar person={person} size="sm" />
                         <span className="hidden text-sm font-semibold sm:block">{person.name}</span>
+                        <button
+                            type="button"
+                            aria-label="Sign out"
+                            title="Sign out"
+                            onClick={exit}
+                            className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-cream hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet lg:hidden"
+                        >
+                            <Icon name="logout" size={17} />
+                        </button>
                     </div>
                 </header>
 
