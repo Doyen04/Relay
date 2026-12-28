@@ -19,6 +19,7 @@ type Props = {
     deletingMessages: boolean;
     onToggleSelectionMode: () => void;
     onToggleMessageSelection: (messageId: string) => void;
+    onStartMessageSelection: (messageId: string) => void;
     onDeleteSelectedMessages: () => void;
     failedMessageIds: Set<string>;
     retryingMessageIds: Set<string>;
@@ -42,6 +43,7 @@ export default function MessageList({
     deletingMessages,
     onToggleSelectionMode,
     onToggleMessageSelection,
+    onStartMessageSelection,
     onDeleteSelectedMessages,
     failedMessageIds,
     retryingMessageIds,
@@ -56,48 +58,31 @@ export default function MessageList({
     const canForward =
         person.role === "Department head" &&
         departmentMembers(person, people, departments).length > 0;
-    const hasSelectableMessages = active.messages.some(
-        (message) =>
-            message.from === person.id &&
-            !failedMessageIds.has(message.id) &&
-            !retryingMessageIds.has(message.id),
-    );
+
     return (
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
             <div className="mx-auto max-w-3xl">
-                {(selectionMode || hasSelectableMessages) && (
+                {selectionMode && (
                     <div className="sticky top-0 z-10 mb-2 flex min-h-10 items-center gap-2 bg-white/95 py-1 backdrop-blur">
-                        {selectionMode ? (
-                            <>
-                                <span className="mr-auto text-xs font-semibold text-muted">
-                                    {selectedMessageIds.size} selected
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={onDeleteSelectedMessages}
-                                    disabled={!selectedMessageIds.size || deletingMessages}
-                                    className="min-h-9 rounded-full bg-danger-soft px-3 text-xs font-bold text-danger disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    {deletingMessages ? "Deleting…" : "Delete"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={onToggleSelectionMode}
-                                    disabled={deletingMessages}
-                                    className="min-h-9 rounded-full border border-line px-3 text-xs font-semibold hover:bg-cream disabled:opacity-50"
-                                >
-                                    Cancel
-                                </button>
-                            </>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={onToggleSelectionMode}
-                                className="ml-auto min-h-9 rounded-full border border-line px-3 text-xs font-semibold hover:bg-cream"
-                            >
-                                Select messages
-                            </button>
-                        )}
+                        <span className="mr-auto text-xs font-semibold text-muted">
+                            {selectedMessageIds.size} selected
+                        </span>
+                        <button
+                            type="button"
+                            onClick={onDeleteSelectedMessages}
+                            disabled={!selectedMessageIds.size || deletingMessages}
+                            className="min-h-9 rounded-full bg-danger-soft px-3 text-xs font-bold text-danger disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {deletingMessages ? "Deleting…" : "Delete"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onToggleSelectionMode}
+                            disabled={deletingMessages}
+                            className="min-h-9 rounded-full border border-line px-3 text-xs font-semibold hover:bg-cream disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
                     </div>
                 )}
                 {!active.messages.length && (
@@ -134,6 +119,7 @@ export default function MessageList({
                                 selectable={selectable}
                                 selected={selectedMessageIds.has(m.id)}
                                 onToggleSelection={() => onToggleMessageSelection(m.id)}
+                                onStartSelection={() => onStartMessageSelection(m.id)}
                                 mine={mine}
                                 grouped={grouped}
                                 sender={find(m.from)}

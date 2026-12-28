@@ -29,6 +29,8 @@ import {
 import ChatSidebar from "./ChatSidebar";
 import ConversationPane from "./ConversationPane";
 import MessageInfoPanel from "./MessageInfoPanel";
+import Modal from "@/components/ui/Modal";
+import { secondary } from "@/styles/ui-classes";
 import NewChatDialog from "./NewChatDialog";
 import ForwardDialog from "./ForwardDialog";
 
@@ -97,6 +99,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
     const [selectionMode, setSelectionMode] = useState(false);
     const [selectedMessageIds, setSelectedMessageIds] = useState<Set<string>>(new Set());
     const [deletingMessages, setDeletingMessages] = useState(false);
+    const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
     const retryingRef = useRef(new Set<string>());
     const uploadedFilesRef = useRef(new Map<string, Array<UploadedAttachment | undefined>>());
     const [error, setError] = useState("");
@@ -352,6 +355,20 @@ export default function ChatView({ person, people, messages, setMessages, notify
         setSelectedMessageIds(new Set());
     }
 
+    function startMessageSelection(messageId: string) {
+        const message = messages.find((item) => item.id === messageId);
+        if (
+            !message ||
+            message.from !== person.id ||
+            failedSends[messageId] ||
+            retryingRef.current.has(messageId)
+        ) {
+            return;
+        }
+        setSelectionMode(true);
+        setSelectedMessageIds(new Set([messageId]));
+    }
+
     function toggleMessageSelection(messageId: string) {
         const message = messages.find((item) => item.id === messageId);
         if (
@@ -370,16 +387,13 @@ export default function ChatView({ person, people, messages, setMessages, notify
         });
     }
 
+    function requestDeleteSelectedMessages() {
+        if (selectedMessageIds.size && !deletingMessages) setDeleteConfirmationOpen(true);
+    }
+
     async function deleteSelectedMessages() {
         const messageIds = [...selectedMessageIds];
         if (!messageIds.length || deletingMessages) return;
-        if (
-            !window.confirm(
-                `Delete ${messageIds.length === 1 ? "this message" : `these ${messageIds.length} messages`} for everyone? This can't be undone.`,
-            )
-        ) {
-            return;
-        }
 
         setDeletingMessages(true);
         try {
@@ -394,6 +408,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
             setMessages((previous) => previous.filter((message) => !deleted.has(message.id)));
             setSelectionMode(false);
             setSelectedMessageIds(new Set());
+            setDeleteConfirmationOpen(false);
             notify(result.messageIds.length === 1 ? "Message deleted." : "Messages deleted.");
         } catch (error) {
             console.error("Failed to delete selected messages:", error);
@@ -437,7 +452,8 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 deletingMessages={deletingMessages}
                 onToggleSelectionMode={toggleSelectionMode}
                 onToggleMessageSelection={toggleMessageSelection}
-                onDeleteSelectedMessages={deleteSelectedMessages}
+                onStartMessageSelection={startMessageSelection}
+                onDeleteSelectedMessages={requestDeleteSelectedMessages}
                 failedMessageIds={new Set(Object.keys(failedSends))}
                 retryingMessageIds={retryingIds}
                 onRetryMessage={retryMessage}
@@ -479,6 +495,40 @@ export default function ChatView({ person, people, messages, setMessages, notify
                         window.setTimeout(() => inputRef.current?.focus(), 0);
                     }}
                 />
+            )}
+            {deleteConfirmationOpen && (
+                <Modal
+                    title="Delete selected messages?"
+                    close={() => {
+                        if (!deletingMessages) setDeleteConfirmationOpen(false);
+                    }}
+                >
+                    <p className="text-sm leading-6 text-muted">
+                        Delete{" "}
+                        {selectedMessageIds.size === 1
+                            ? "this message"
+                            : `these ${selectedMessageIds.size} messages`}{" "}
+                        for everyone? This can’t be undone.
+                    </p>
+                    <div className="mt-5 flex justify-end gap-2 border-t border-line pt-4">
+                        <button
+                            type="button"
+                            className={secondary}
+                            onClick={() => setDeleteConfirmationOpen(false)}
+                            disabled={deletingMessages}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-danger px-5 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                            onClick={() => void deleteSelectedMessages()}
+                            disabled={deletingMessages}
+                        >
+                            {deletingMessages ? "Deleting…" : "Delete for everyone"}
+                        </button>
+                    </div>
+                </Modal>
             )}
             {forwarding && (
                 <ForwardDialog

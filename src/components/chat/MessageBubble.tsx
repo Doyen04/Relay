@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 import type { Message, Person } from "@/models/types";
 import { messageStatus } from "@/models/messaging";
 import { clock } from "@/models/format";
@@ -15,6 +16,7 @@ type Props = {
     selectable: boolean;
     selected: boolean;
     onToggleSelection: () => void;
+    onStartSelection: () => void;
     mine: boolean;
     grouped: boolean;
     sender?: Person;
@@ -35,6 +37,7 @@ export default function MessageBubble({
     selectable,
     selected,
     onToggleSelection,
+    onStartSelection,
     mine,
     grouped,
     sender,
@@ -48,8 +51,52 @@ export default function MessageBubble({
     onRetry,
 }: Props) {
     const status = mine && !failed ? messageStatus(m) : undefined;
+    const holdTimer = useRef<number | null>(null);
+    const pointerStart = useRef<{ x: number; y: number } | null>(null);
+
+    function clearHoldTimer() {
+        if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+        holdTimer.current = null;
+        pointerStart.current = null;
+    }
+
+    useEffect(() => clearHoldTimer, []);
+
+    function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+        if (event.pointerType !== "touch" || !selectable || selectionMode) return;
+        if (event.target instanceof Element && event.target.closest("a, button, input")) return;
+        pointerStart.current = { x: event.clientX, y: event.clientY };
+        holdTimer.current = window.setTimeout(() => {
+            holdTimer.current = null;
+            pointerStart.current = null;
+            onStartSelection();
+        }, 500);
+    }
+
+    function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+        const start = pointerStart.current;
+        if (
+            start &&
+            (Math.abs(event.clientX - start.x) > 10 || Math.abs(event.clientY - start.y) > 10)
+        ) {
+            clearHoldTimer();
+        }
+    }
+
+    function onContextMenu(event: MouseEvent<HTMLDivElement>) {
+        if (!selectable) return;
+        event.preventDefault();
+        if (!selectionMode) onStartSelection();
+    }
+
     return (
         <div
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={clearHoldTimer}
+            onPointerCancel={clearHoldTimer}
+            onPointerLeave={clearHoldTimer}
+            onContextMenu={onContextMenu}
             className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${grouped ? "mt-1" : "mt-4"}`}
         >
             {!mine &&
