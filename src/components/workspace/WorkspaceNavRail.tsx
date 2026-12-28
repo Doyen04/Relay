@@ -32,7 +32,9 @@ export default function WorkspaceNavRail({
         <>
             <nav
                 aria-label="Workspace"
-                className={`${conversationOpen ? "hidden" : "order-last flex"} h-[calc(4rem+env(safe-area-inset-bottom))] w-full shrink-0 items-center border-t border-line bg-white px-2 pb-[env(safe-area-inset-bottom)] md:hidden`}
+                aria-hidden={conversationOpen}
+                inert={conversationOpen}
+                className={`order-last flex w-full shrink-0 items-center overflow-hidden border-t bg-white px-2 transition-[height,opacity,transform] duration-200 ease-out motion-reduce:transition-none md:hidden ${conversationOpen ? "pointer-events-none h-0 translate-y-2 border-transparent pb-0 opacity-0" : "h-[calc(4rem+env(safe-area-inset-bottom))] translate-y-0 border-line px-2 pb-[env(safe-area-inset-bottom)] opacity-100"}`}
             >
                 <button
                     type="button"
