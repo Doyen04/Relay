@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import AppStateProvider from "@/components/AppStateProvider";
 import PwaRegistrar from "@/components/pwa/PwaRegistrar";
@@ -32,6 +33,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     return (
         <html lang="en">
             <body>
+                <Script id="relay-install-prompt-capture" strategy="beforeInteractive">
+                    {`window.addEventListener("beforeinstallprompt", (event) => {
+                        event.preventDefault();
+                        window.relayInstallPrompt = event;
+                        window.dispatchEvent(new Event("relay:pwa-install-change"));
+                    });`}
+                </Script>
                 <PwaRegistrar />
                 <AppStateProvider>{children}</AppStateProvider>
             </body>
