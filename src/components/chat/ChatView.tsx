@@ -45,6 +45,52 @@ type FailedSend = {
     recipientIds: string[];
 };
 
+function uploadAttachment(file: File, onProgress: (percentage: number) => void) {
+    return new Promise<UploadedAttachment>((resolve, reject) => {
+        const form = new FormData();
+        form.set("kind", "attachment");
+        form.set("file", file);
+
+        const request = new XMLHttpRequest();
+        request.open("POST", "/api/blob/upload");
+        request.responseType = "json";
+        request.upload.onprogress = (event) => {
+            if (event.lengthComputable && event.total > 0) {
+                onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+            }
+        };
+        request.onload = () => {
+            if (request.status < 200 || request.status >= 300 || !request.response) {
+                console.error("Attachment upload request failed:", {
+                    fileSize: file.size,
+                    fileType: file.type,
+                    status: request.status,
+                });
+                reject(new Error("Attachment upload failed."));
+                return;
+            }
+
+            const blob = request.response as {
+                url: string;
+                pathname: string;
+                contentType: string;
+                size: number;
+            };
+            onProgress(100);
+            resolve({
+                name: file.name,
+                size: blob.size,
+                type: blob.contentType,
+                url: blob.url,
+                pathname: blob.pathname,
+            });
+        };
+        request.onerror = () => reject(new Error("Attachment upload failed."));
+        request.onabort = () => reject(new Error("Attachment upload was cancelled."));
+        request.send(form);
+    });
+}
+
 type Props = {
     person: Person;
     people: Person[];
@@ -65,6 +111,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
     const [files, setFiles] = useState<File[]>([]);
     const [failedSends, setFailedSends] = useState<Record<string, FailedSend>>({});
     const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
+    const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
     const retryingRef = useRef(new Set<string>());
     const uploadedFilesRef = useRef(new Map<string, Array<UploadedAttachment | undefined>>());
     const [error, setError] = useState("");
@@ -151,40 +198,20 @@ export default function ChatView({ person, people, messages, setMessages, notify
             for (const [index, file] of selectedFiles.entries()) {
                 let attachment = cachedUploads[index];
                 if (!attachment) {
-                    const form = new FormData();
-                    form.set("kind", "attachment");
-                    form.set("file", file);
-                    const response = await fetch("/api/blob/upload", {
-                        method: "POST",
-                        body: form,
+                    const progressKey = `${message.id}:${index}`;
+                    setUploadProgress((previous) => ({ ...previous, [progressKey]: 0 }));
+                    attachment = await uploadAttachment(file, (percentage) => {
+                        setUploadProgress((previous) => ({
+                            ...previous,
+                            [progressKey]: percentage,
+                        }));
                     });
-                    if (!response.ok) {
-                        console.error("Attachment upload request failed:", {
-                            fileSize: file.size,
-                            fileType: file.type,
-                            status: response.status,
-                        });
-                        throw new Error("Attachment upload failed.");
-                    }
-                    const blob = (await response.json()) as {
-                        url: string;
-                        pathname: string;
-                        contentType: string;
-                        size: number;
-                    };
-                    attachment = {
-                        name: file.name,
-                        size: blob.size,
-                        type: blob.contentType,
-                        url: blob.url,
-                        pathname: blob.pathname,
-                    };
                     cachedUploads[index] = attachment;
                 }
                 uploaded.push(attachment);
             }
 
-            await sendMessage({
+            const savedMessage = await sendMessage({
                 id: message.id,
                 senderId: person.id,
                 recipientIds,
@@ -197,16 +224,37 @@ export default function ChatView({ person, people, messages, setMessages, notify
                     pathname: file.pathname,
                 })),
             });
+            setMessages((previous) => {
+                const index = previous.findIndex((item) => item.id === savedMessage.id);
+                if (index < 0) return [...previous, savedMessage].sort((a, b) => a.time - b.time);
+                return previous.map((item) => (item.id === savedMessage.id ? savedMessage : item));
+            });
             uploadedFilesRef.current.delete(message.id);
             setFailedSends((previous) => {
                 const next = { ...previous };
                 delete next[message.id];
                 return next;
             });
+            setUploadProgress((previous) => {
+                const next = { ...previous };
+                for (let index = 0; index < selectedFiles.length; index++) {
+                    delete next[`${message.id}:${index}`];
+                }
+                return next;
+            });
             message.files.forEach((file) => {
-                if (file.url?.startsWith("blob:")) URL.revokeObjectURL(file.url);
+                if (file.url?.startsWith("blob:")) {
+                    window.setTimeout(() => URL.revokeObjectURL(file.url!), 1000);
+                }
             });
         } catch (err) {
+            setUploadProgress((previous) => {
+                const next = { ...previous };
+                for (let index = 0; index < selectedFiles.length; index++) {
+                    delete next[`${message.id}:${index}`];
+                }
+                return next;
+            });
             console.error("Failed to send message with attachments:", err);
             setFailedSends((previous) => ({
                 ...previous,
@@ -340,6 +388,7 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 draft={draft}
                 files={files}
                 error={error}
+                uploadProgress={uploadProgress}
                 failedMessageIds={new Set(Object.keys(failedSends))}
                 retryingMessageIds={retryingIds}
                 onRetryMessage={retryMessage}

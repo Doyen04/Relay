@@ -13,6 +13,7 @@ type Props = {
     people: Person[];
     departments: Department[];
     infoId: string;
+    uploadProgress: Record<string, number>;
     failedMessageIds: Set<string>;
     retryingMessageIds: Set<string>;
     onRetryMessage: (messageId: string) => void;
@@ -29,6 +30,7 @@ export default function MessageList({
     people,
     departments,
     infoId,
+    uploadProgress,
     failedMessageIds,
     retryingMessageIds,
     onRetryMessage,
@@ -72,6 +74,7 @@ export default function MessageList({
                             )}
                             <MessageBubble
                                 message={m}
+                                uploadProgress={uploadProgress}
                                 mine={mine}
                                 grouped={grouped}
                                 sender={find(m.from)}

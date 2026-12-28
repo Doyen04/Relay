@@ -39,9 +39,10 @@ function download(file: MessageAttachment) {
 type Props = {
     file: MessageAttachment;
     mine: boolean;
+    progress?: number;
 };
 
-export default function AttachmentCard({ file, mine }: Props) {
+export default function AttachmentCard({ file, mine, progress }: Props) {
     const isImage = file.type.startsWith("image/");
     const previewSrc = file.url?.startsWith("blob:")
         ? file.url
@@ -76,6 +77,27 @@ export default function AttachmentCard({ file, mine }: Props) {
                     <Icon name="download" size={18} />
                 </button>
             </div>
+            {progress !== undefined && (
+                <div className="mt-2 px-1">
+                    <div className="mb-1 flex justify-between gap-2 text-[11px] font-semibold">
+                        <span>{progress === 100 ? "Uploaded" : "Uploading"}</span>
+                        <span>{progress}%</span>
+                    </div>
+                    <div
+                        role="progressbar"
+                        aria-label={`Uploading ${file.name}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={progress}
+                        className="h-1.5 overflow-hidden rounded-full bg-black/10"
+                    >
+                        <div
+                            className="h-full rounded-full bg-violet transition-[width] duration-150"
+                            style={{ width: `${progress}%` }}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

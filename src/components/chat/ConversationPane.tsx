@@ -21,6 +21,7 @@ type Props = {
     draft: string;
     files: File[];
     error: string;
+    uploadProgress: Record<string, number>;
     failedMessageIds: Set<string>;
     retryingMessageIds: Set<string>;
     onRetryMessage: (messageId: string) => void;
@@ -56,6 +57,7 @@ export default function ConversationPane(props: Props) {
         draft,
         files,
         error,
+        uploadProgress,
         failedMessageIds,
         retryingMessageIds,
         onRetryMessage,
@@ -108,6 +110,7 @@ export default function ConversationPane(props: Props) {
                         people={people}
                         departments={departments}
                         infoId={infoId}
+                        uploadProgress={uploadProgress}
                         failedMessageIds={failedMessageIds}
                         retryingMessageIds={retryingMessageIds}
                         onRetryMessage={onRetryMessage}

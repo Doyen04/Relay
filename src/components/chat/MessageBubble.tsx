@@ -10,6 +10,7 @@ import MessageStatus from "./MessageStatus";
 
 type Props = {
     message: Message;
+    uploadProgress: Record<string, number>;
     mine: boolean;
     grouped: boolean;
     sender?: Person;
@@ -25,6 +26,7 @@ type Props = {
 
 export default function MessageBubble({
     message: m,
+    uploadProgress,
     mine,
     grouped,
     sender,
@@ -72,8 +74,13 @@ export default function MessageBubble({
                             {m.body}
                         </p>
                     )}
-                    {m.files.map((file) => (
-                        <AttachmentCard key={file.id} file={file} mine={mine} />
+                    {m.files.map((file, index) => (
+                        <AttachmentCard
+                            key={file.id}
+                            file={file}
+                            mine={mine}
+                            progress={uploadProgress[`${m.id}:${index}`]}
+                        />
                     ))}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
