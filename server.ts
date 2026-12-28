@@ -18,7 +18,7 @@ const server = createServer((request, response) => {
 
 const { attachMessagingSocket } = await import("./src/lib/socket-server");
 attachMessagingSocket(server);
-console.info("> Socket prepared; attaching realtime messaging...");
+console.info("> Socket.IO attached.");
 
 server.listen(port, hostname, () => {
     console.info(`> Relay ready at http://${hostname}:${port}`);
