@@ -19,7 +19,7 @@
         "@prisma/client": "^7.10.1",
         "@vercel/blob": "^3.0.1",
         "better-auth": "^1.7.31",
-        "next": "^15.5.0",
+        "next": "^16.5.3",
         "pg": "^8.23.1",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",

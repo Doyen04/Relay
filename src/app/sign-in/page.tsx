@@ -1,19 +1,14 @@
-"use client";
-
-import { Suspense, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import SignInPage from "@/components/auth/SignInPage";
-import { useAppState } from "@/components/AppStateProvider";
-import { routeFor } from "@/components/routes/routeFor";
+import { auth } from "@/lib/auth";
 
-export default function Page() {
-    const router = useRouter();
-    const { people, user } = useAppState();
-    const person = people.find((p) => p.id === user);
-
-    useEffect(() => {
-        if (person) router.replace(routeFor());
-    }, [person, router]);
+export default async function Page() {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (session?.user.emailVerified) {
+        redirect(session.user.isAdmin ? "/admin" : "/workspace");
+    }
 
     return (
         <Suspense fallback={null}>
