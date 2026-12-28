@@ -85,14 +85,14 @@ export default function AttachmentCard({ file, mine, progress }: Props) {
                     </div>
                     <div
                         role="progressbar"
-                        aria-label={`Uploading ${file.name}`}
+                        aria-label={`Upload progress for ${file.name}`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress}
-                        className="h-1.5 overflow-hidden rounded-full bg-black/10"
+                        className={`h-2 overflow-hidden rounded-full ${mine ? "bg-white/35" : "bg-sand"}`}
                     >
                         <div
-                            className="h-full rounded-full bg-violet transition-[width] duration-150"
+                            className={`h-full rounded-full transition-[width] duration-150 ${mine ? "bg-white" : "bg-violet"}`}
                             style={{ width: `${progress}%` }}
                         />
                     </div>
