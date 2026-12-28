@@ -21,6 +21,9 @@ type Props = {
     draft: string;
     files: File[];
     error: string;
+    failedMessageIds: Set<string>;
+    retryingMessageIds: Set<string>;
+    onRetryMessage: (messageId: string) => void;
     realtimeStatus: "offline" | "connecting" | "connected" | "reconnecting";
     scrollRef: RefObject<HTMLDivElement | null>;
     inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -53,6 +56,9 @@ export default function ConversationPane(props: Props) {
         draft,
         files,
         error,
+        failedMessageIds,
+        retryingMessageIds,
+        onRetryMessage,
         realtimeStatus,
         scrollRef,
         inputRef,
@@ -102,6 +108,9 @@ export default function ConversationPane(props: Props) {
                         people={people}
                         departments={departments}
                         infoId={infoId}
+                        failedMessageIds={failedMessageIds}
+                        retryingMessageIds={retryingMessageIds}
+                        onRetryMessage={onRetryMessage}
                         scrollRef={scrollRef}
                         title={title}
                         name={name}

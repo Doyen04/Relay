@@ -31,6 +31,20 @@ import MessageInfoPanel from "./MessageInfoPanel";
 import NewChatDialog from "./NewChatDialog";
 import ForwardDialog from "./ForwardDialog";
 
+type UploadedAttachment = {
+    name: string;
+    size: number;
+    type: string;
+    url: string;
+    pathname: string;
+};
+
+type FailedSend = {
+    body: string;
+    files: File[];
+    recipientIds: string[];
+};
+
 type Props = {
     person: Person;
     people: Person[];
@@ -49,6 +63,10 @@ export default function ChatView({ person, people, messages, setMessages, notify
     const [forwarding, setForwarding] = useState<Message | null>(null);
     const [draft, setDraft] = useState("");
     const [files, setFiles] = useState<File[]>([]);
+    const [failedSends, setFailedSends] = useState<Record<string, FailedSend>>({});
+    const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
+    const retryingRef = useRef(new Set<string>());
+    const uploadedFilesRef = useRef(new Map<string, Array<UploadedAttachment | undefined>>());
     const [error, setError] = useState("");
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -116,37 +134,23 @@ export default function ChatView({ person, people, messages, setMessages, notify
         }
     }
 
-    async function send(event?: FormEvent) {
-        event?.preventDefault();
-        if (!active) return;
-        const text = draft.trim();
-        if (!text && !files.length) return;
-        if (!recipients.every((r) => r && canSend(person, r, departments)))
-            return setError(
-                "This message breaks your organisation’s messaging rules, so it wasn’t sent.",
-            );
-        const selectedFiles = files;
-        const previews: MessageAttachment[] = selectedFiles.map((file) => ({
-            id: crypto.randomUUID(),
-            name: file.name,
-            size: file.size,
-            type: file.type || "application/octet-stream",
-            url: URL.createObjectURL(file),
-        }));
-        const message = createMessage({
-            from: person.id,
-            to: active.ids,
-            body: text,
-            files: previews,
-        });
-        setMessages((previous) => [...previous, message]);
-        setDraft("");
-        setFiles([]);
-        setError("");
-        if (inputRef.current) inputRef.current.style.height = "";
+    async function deliver(
+        message: Message,
+        body: string,
+        selectedFiles: File[],
+        recipientIds: string[],
+    ) {
+        if (retryingRef.current.has(message.id)) return;
+        retryingRef.current.add(message.id);
+        setRetryingIds((previous) => new Set(previous).add(message.id));
+
         try {
-            const uploaded = await Promise.all(
-                selectedFiles.map(async (file, index) => {
+            const cachedUploads = uploadedFilesRef.current.get(message.id) ?? [];
+            uploadedFilesRef.current.set(message.id, cachedUploads);
+            const uploaded: UploadedAttachment[] = [];
+            for (const [index, file] of selectedFiles.entries()) {
+                let attachment = cachedUploads[index];
+                if (!attachment) {
                     const form = new FormData();
                     form.set("kind", "attachment");
                     form.set("file", file);
@@ -168,25 +172,23 @@ export default function ChatView({ person, people, messages, setMessages, notify
                         contentType: string;
                         size: number;
                     };
-                    return {
-                        ...previews[index],
+                    attachment = {
+                        name: file.name,
                         size: blob.size,
                         type: blob.contentType,
                         url: blob.url,
                         pathname: blob.pathname,
                     };
-                }),
-            );
-            setMessages((previous) =>
-                previous.map((item) =>
-                    item.id === message.id ? { ...item, files: uploaded } : item,
-                ),
-            );
+                    cachedUploads[index] = attachment;
+                }
+                uploaded.push(attachment);
+            }
+
             await sendMessage({
                 id: message.id,
                 senderId: person.id,
-                recipientIds: active.ids,
-                body: text,
+                recipientIds,
+                body,
                 files: uploaded.map((file) => ({
                     name: file.name,
                     size: file.size,
@@ -195,16 +197,68 @@ export default function ChatView({ person, people, messages, setMessages, notify
                     pathname: file.pathname,
                 })),
             });
-        } catch (err) {
-            console.error("Failed to send message with attachments:", err);
-            setMessages((previous) => previous.filter((item) => item.id !== message.id));
-            setDraft(text);
-            setFiles(selectedFiles);
-            setError("We couldn't send your message. Please try again.");
-        } finally {
-            previews.forEach((file) => {
+            uploadedFilesRef.current.delete(message.id);
+            setFailedSends((previous) => {
+                const next = { ...previous };
+                delete next[message.id];
+                return next;
+            });
+            message.files.forEach((file) => {
                 if (file.url?.startsWith("blob:")) URL.revokeObjectURL(file.url);
             });
+        } catch (err) {
+            console.error("Failed to send message with attachments:", err);
+            setFailedSends((previous) => ({
+                ...previous,
+                [message.id]: { body, files: selectedFiles, recipientIds },
+            }));
+        } finally {
+            retryingRef.current.delete(message.id);
+            setRetryingIds((previous) => {
+                const next = new Set(previous);
+                next.delete(message.id);
+                return next;
+            });
+        }
+    }
+
+    async function send(event?: FormEvent) {
+        event?.preventDefault();
+        if (!active) return;
+        const text = draft.trim();
+        if (!text && !files.length) return;
+        if (!recipients.every((r) => r && canSend(person, r, departments)))
+            return setError(
+                "This message breaks your organisation’s messaging rules, so it wasn’t sent.",
+            );
+
+        const selectedFiles = files;
+        const previews: MessageAttachment[] = selectedFiles.map((file) => ({
+            id: crypto.randomUUID(),
+            name: file.name,
+            size: file.size,
+            type: file.type || "application/octet-stream",
+            url: URL.createObjectURL(file),
+        }));
+        const message = createMessage({
+            from: person.id,
+            to: active.ids,
+            body: text,
+            files: previews,
+        });
+        setMessages((previous) => [...previous, message]);
+        setDraft("");
+        setFiles([]);
+        setError("");
+        if (inputRef.current) inputRef.current.style.height = "";
+        await deliver(message, text, selectedFiles, active.ids);
+    }
+
+    function retryMessage(messageId: string) {
+        const failed = failedSends[messageId];
+        const message = messages.find((item) => item.id === messageId);
+        if (failed && message) {
+            void deliver(message, failed.body, failed.files, failed.recipientIds);
         }
     }
 
@@ -286,6 +340,9 @@ export default function ChatView({ person, people, messages, setMessages, notify
                 draft={draft}
                 files={files}
                 error={error}
+                failedMessageIds={new Set(Object.keys(failedSends))}
+                retryingMessageIds={retryingIds}
+                onRetryMessage={retryMessage}
                 realtimeStatus={realtimeStatus}
                 scrollRef={scrollRef}
                 inputRef={inputRef}

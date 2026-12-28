@@ -42,24 +42,40 @@ type Props = {
 };
 
 export default function AttachmentCard({ file, mine }: Props) {
+    const isImage = file.type.startsWith("image/");
+    const previewSrc = file.url?.startsWith("blob:")
+        ? file.url
+        : file.pathname
+          ? `/api/attachments/${encodeURIComponent(file.id)}?inline=1`
+          : file.content?.startsWith("data:")
+            ? file.content
+            : file.url;
+
     return (
-        <div
-            className={`mt-2 flex min-w-0 items-center gap-3 rounded-2xl p-2 pl-3 ${mine ? "bg-white/15" : "bg-white"}`}
-        >
-            <Icon name="file" />
-            <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold">{file.name}</span>
-                <span className="block text-xs">{fileSize(file.size)}</span>
-            </span>
-            <button
-                type="button"
-                aria-label={`Download ${file.name}`}
-                title="Download"
-                onClick={() => download(file)}
-                className={`grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl ${mine ? "hover:bg-white/20 focus-visible:outline-white" : "hover:bg-lilac"}`}
-            >
-                <Icon name="download" size={18} />
-            </button>
+        <div className={`mt-2 min-w-0 rounded-2xl p-2 ${mine ? "bg-white/15" : "bg-white"}`}>
+            {isImage && previewSrc && (
+                <img
+                    src={previewSrc}
+                    alt={file.name}
+                    className="mb-2 max-h-64 w-full max-w-72 rounded-xl bg-white/50 object-contain"
+                />
+            )}
+            <div className="flex min-w-0 items-center gap-3 pl-1">
+                {!isImage && <Icon name="file" />}
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{file.name}</span>
+                    <span className="block text-xs">{fileSize(file.size)}</span>
+                </span>
+                <button
+                    type="button"
+                    aria-label={`Download ${file.name}`}
+                    title="Download"
+                    onClick={() => download(file)}
+                    className={`grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl ${mine ? "hover:bg-white/20 focus-visible:outline-white" : "hover:bg-lilac"}`}
+                >
+                    <Icon name="download" size={18} />
+                </button>
+            </div>
         </div>
     );
 }

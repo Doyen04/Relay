@@ -46,6 +46,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
             return NextResponse.json({ error: "File not found." }, { status: 404 });
         }
 
+        const inlineImage =
+            request.nextUrl.searchParams.get("inline") === "1" &&
+            attachment.mimeType.startsWith("image/");
         const encodedName = encodeURIComponent(attachment.name).replace(
             /['()*]/g,
             (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
@@ -53,7 +56,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
         return new Response(blob.stream, {
             headers: {
                 "Content-Type": attachment.mimeType || "application/octet-stream",
-                "Content-Disposition": `attachment; filename*=UTF-8''${encodedName}`,
+                "Content-Disposition": inlineImage
+                    ? `inline; filename*=UTF-8''${encodedName}`
+                    : `attachment; filename*=UTF-8''${encodedName}`,
                 "Content-Length": String(attachment.size),
                 "Cache-Control": "private, no-store",
                 "X-Content-Type-Options": "nosniff",

@@ -13,6 +13,9 @@ type Props = {
     people: Person[];
     departments: Department[];
     infoId: string;
+    failedMessageIds: Set<string>;
+    retryingMessageIds: Set<string>;
+    onRetryMessage: (messageId: string) => void;
     scrollRef: RefObject<HTMLDivElement | null>;
     title: (ids: string[]) => string;
     name: (id: string) => string;
@@ -26,6 +29,9 @@ export default function MessageList({
     people,
     departments,
     infoId,
+    failedMessageIds,
+    retryingMessageIds,
+    onRetryMessage,
     scrollRef,
     title,
     name,
@@ -71,9 +77,12 @@ export default function MessageList({
                                 sender={find(m.from)}
                                 name={name}
                                 highlighted={m.id === infoId}
+                                failed={failedMessageIds.has(m.id)}
+                                retrying={retryingMessageIds.has(m.id)}
                                 canForward={!mine && canForward}
                                 onForward={() => onForward(m)}
                                 onInfo={() => onInfo(m.id)}
+                                onRetry={() => onRetryMessage(m.id)}
                             />
                         </Fragment>
                     );

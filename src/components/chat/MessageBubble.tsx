@@ -15,9 +15,12 @@ type Props = {
     sender?: Person;
     name: (id: string) => string;
     highlighted: boolean;
+    failed: boolean;
+    retrying: boolean;
     canForward: boolean;
     onForward: () => void;
     onInfo: () => void;
+    onRetry: () => void;
 };
 
 export default function MessageBubble({
@@ -27,11 +30,14 @@ export default function MessageBubble({
     sender,
     name,
     highlighted,
+    failed,
+    retrying,
     canForward,
     onForward,
     onInfo,
+    onRetry,
 }: Props) {
-    const status = mine ? messageStatus(m) : undefined;
+    const status = mine && !failed ? messageStatus(m) : undefined;
     return (
         <div
             className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${grouped ? "mt-1" : "mt-4"}`}
@@ -72,6 +78,19 @@ export default function MessageBubble({
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
                     <time dateTime={new Date(m.time).toISOString()}>{clock(m.time)}</time>
+                    {failed && (
+                        <>
+                            <span className="ml-1 font-semibold text-danger">Not sent</span>
+                            <button
+                                type="button"
+                                onClick={onRetry}
+                                disabled={retrying}
+                                className="ml-1 min-h-8 cursor-pointer rounded-md px-1 font-bold text-violet underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
+                            >
+                                {retrying ? "Retrying…" : "Retry"}
+                            </button>
+                        </>
+                    )}
                     {status && <MessageStatus status={status} onInfo={onInfo} />}
                     {canForward && (
                         <button
