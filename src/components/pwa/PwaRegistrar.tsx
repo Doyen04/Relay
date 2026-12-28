@@ -17,13 +17,7 @@ export default function PwaRegistrar() {
         const standalone =
             window.matchMedia("(display-mode: standalone)").matches ||
             (navigator as Navigator & { standalone?: boolean }).standalone === true;
-        let previouslyInstalled = false;
-        try {
-            previouslyInstalled = localStorage.getItem("relay-pwa-installed") === "yes";
-        } catch {
-            previouslyInstalled = false;
-        }
-        if (standalone || previouslyInstalled) setInstalled(true);
+        if (standalone) setInstalled(true);
 
         function handleBeforeInstallPrompt(event: Event) {
             event.preventDefault();
@@ -33,11 +27,6 @@ export default function PwaRegistrar() {
         function handleInstalled() {
             clearPwaInstallPrompt();
             window.dispatchEvent(new Event("relay:pwa-installed"));
-            try {
-                localStorage.setItem("relay-pwa-installed", "yes");
-            } catch {
-                // The installation event still identifies this session when storage is unavailable.
-            }
             setInstalled(true);
         }
 

@@ -212,7 +212,9 @@ export default function Page() {
     async function installApp() {
         const prompt = getPwaInstallPrompt();
         if (!prompt) {
-            setInstallMessage("Use your browser menu to install Relay on this device.");
+            setInstallMessage(
+                "This browser hasn’t offered an install prompt. Use its menu to install Relay, or open it from your apps if it’s already installed.",
+            );
             return;
         }
 
@@ -509,7 +511,7 @@ export default function Page() {
                                       : "Enable notifications"}
                             </button>
                         </div>
-                        {appleMobile && !appInstalled && !current.webAppInstalled && (
+                        {appleMobile && !appInstalled && (
                             <p className="mt-4 rounded-xl bg-cream p-3 text-sm text-muted">
                                 On iPhone or iPad, add Relay to your Home Screen to receive push
                                 notifications.
@@ -530,27 +532,27 @@ export default function Page() {
                                 </span>
                                 <div>
                                     <p className="text-sm font-semibold">
-                                        {appInstalled || current.webAppInstalled
-                                            ? "Relay is installed"
-                                            : "Use Relay like an app"}
+                                        {appInstalled
+                                            ? "Relay is running as an installed app"
+                                            : "Installation status can’t be confirmed here"}
                                     </p>
                                     <p className="mt-1 text-sm text-muted">
-                                        {appleMobile
-                                            ? "Add Relay to your Home Screen from your browser’s Share menu."
-                                            : appInstalled || current.webAppInstalled
-                                              ? "Open Relay from your device’s app list or Home Screen."
-                                              : "Install Relay for quick access from your device. You can keep using it in your browser too."}
+                                        {appInstalled
+                                            ? "You’re using Relay as an installed app."
+                                            : appleMobile
+                                              ? "Use Share → Add to Home Screen to install Relay, then open it from your Home Screen."
+                                              : "Use your browser menu to install Relay, or open it from your app list if it’s already installed."}
                                     </p>
                                 </div>
                             </div>
-                            {!appleMobile && !appInstalled && !current.webAppInstalled && (
+                            {!appleMobile && !appInstalled && (
                                 <button
                                     className={`${compactAction} shrink-0 whitespace-nowrap`}
                                     type="button"
                                     onClick={installApp}
                                 >
                                     <Icon name="download" size={15} />
-                                    {installAvailable ? "Install app" : "Install help"}
+                                    {installAvailable ? "Install app" : "Install options"}
                                 </button>
                             )}
                         </div>
