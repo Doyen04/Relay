@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import {
+    clearPwaInstallPrompt,
+    setPwaInstallPrompt,
+    type DeferredPwaInstallPrompt,
+} from "@/lib/pwa-install";
 
 export default function PwaRegistrar() {
     const { data: session } = authClient.useSession();
@@ -20,7 +25,14 @@ export default function PwaRegistrar() {
         }
         if (standalone || previouslyInstalled) setInstalled(true);
 
+        function handleBeforeInstallPrompt(event: Event) {
+            event.preventDefault();
+            setPwaInstallPrompt(event as DeferredPwaInstallPrompt);
+        }
+
         function handleInstalled() {
+            clearPwaInstallPrompt();
+            window.dispatchEvent(new Event("relay:pwa-installed"));
             try {
                 localStorage.setItem("relay-pwa-installed", "yes");
             } catch {
@@ -29,6 +41,7 @@ export default function PwaRegistrar() {
             setInstalled(true);
         }
 
+        window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
         window.addEventListener("appinstalled", handleInstalled);
         if ("serviceWorker" in navigator) {
             navigator.serviceWorker
@@ -36,7 +49,10 @@ export default function PwaRegistrar() {
                 .catch((error) => console.error("Service worker registration failed:", error));
         }
 
-        return () => window.removeEventListener("appinstalled", handleInstalled);
+        return () => {
+            window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+            window.removeEventListener("appinstalled", handleInstalled);
+        };
     }, []);
 
     useEffect(() => {

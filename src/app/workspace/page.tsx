@@ -7,8 +7,7 @@ import WorkspaceShell from "@/components/workspace/WorkspaceShell";
 
 export default function Page() {
     const router = useRouter();
-    const { people, setPeople, messages, setMessages, user, sessionPending, loading, signOut } =
-        useAppState();
+    const { people, messages, setMessages, user, sessionPending, loading, signOut } = useAppState();
     const person = people.find((p) => p.id === user);
 
     useEffect(() => {
@@ -29,7 +28,7 @@ export default function Page() {
 
             person={person}
             people={people}
-            setPeople={setPeople}
+
             messages={messages}
             setMessages={setMessages}
             onSettings={() => router.push("/settings")}

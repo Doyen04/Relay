@@ -14,7 +14,7 @@ export default function WorkspaceNavRail({
     unread,
     onOpenWorkspace,
     onOpenAdmin,
-    onNotify,
+
     onSettings,
     onSignOut,
 }: {
@@ -24,7 +24,7 @@ export default function WorkspaceNavRail({
     unread: number;
     onOpenWorkspace: () => void;
     onOpenAdmin: () => void;
-    onNotify: () => void;
+
     onSettings: () => void;
     onSignOut: () => void;
 }) {
@@ -69,19 +69,12 @@ export default function WorkspaceNavRail({
                     <Icon name="org" />
                 </button>
             )}
-            <button
-                aria-label={`Notifications ${person.notifications ? "on" : "off"}. Open notification settings`}
-                title="Notifications"
-                className={`${railButton} text-white`}
-                onClick={onNotify}
-            >
-                <Icon name={person.notifications ? "bell" : "bellOff"} />
-            </button>
+
             <div className="ml-auto flex flex-row items-center gap-1 md:ml-0 md:mt-auto md:flex-col md:gap-3">
                 <button
                     aria-label="Account settings"
                     title="Account settings"
-                    className="cursor-pointer rounded-full ring-2 ring-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     onClick={onSettings}
                 >
                     <Avatar person={person} />

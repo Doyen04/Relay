@@ -8,6 +8,9 @@ import { useAppState } from "@/components/AppStateProvider";
 import { routeFor } from "@/components/routes/routeFor";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessages } from "@/lib/auth-error-messages";
+import { isAppleMobile } from "@/lib/browser";
+import { getPwaInstallPrompt, clearPwaInstallPrompt } from "@/lib/pwa-install";
+import { subscribeToWebPush, unsubscribeFromWebPush } from "@/lib/push-client";
 import { updatePasswordSchema } from "@/lib/validation";
 import type { AvatarTone } from "@/models/types";
 import { field, iconButton, primary, secondary } from "@/styles/ui-classes";
@@ -21,6 +24,8 @@ const avatarSwatches: Record<AvatarTone, string> = {
 };
 const strengthLabels = ["", "Weak", "Fair", "Strong"];
 const strengthColors = ["", "bg-danger", "bg-plum", "bg-violet"];
+const compactAction =
+    "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs font-semibold text-plum transition-colors hover:bg-cream-light disabled:cursor-wait disabled:opacity-60";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
     return (
@@ -60,6 +65,15 @@ export default function Page() {
     const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
     const [passwordMessage, setPasswordMessage] = useState("");
     const [showPasswords, setShowPasswords] = useState(false);
+    const [notificationSaving, setNotificationSaving] = useState(false);
+    const [notificationMessage, setNotificationMessage] = useState("");
+    const [notificationPermission, setNotificationPermission] = useState<
+        NotificationPermission | "unsupported"
+    >(typeof window === "undefined" || !("Notification" in window) ? "unsupported" : "default");
+    const [installAvailable, setInstallAvailable] = useState(false);
+    const [appInstalled, setAppInstalled] = useState(false);
+    const [appleMobile, setAppleMobile] = useState(false);
+    const [installMessage, setInstallMessage] = useState("");
     const passwordStrength =
         passwords.next.length >= 12
             ? 3
@@ -80,6 +94,30 @@ export default function Page() {
             });
         }
     }, [person]);
+
+    useEffect(() => {
+        const supportsPush =
+            "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+        setNotificationPermission(supportsPush ? Notification.permission : "unsupported");
+        setAppleMobile(isAppleMobile());
+        setAppInstalled(
+            window.matchMedia("(display-mode: standalone)").matches ||
+                (navigator as Navigator & { standalone?: boolean }).standalone === true,
+        );
+
+        const syncInstallPrompt = () => setInstallAvailable(Boolean(getPwaInstallPrompt()));
+        const markInstalled = () => {
+            setAppInstalled(true);
+            setInstallAvailable(false);
+        };
+        syncInstallPrompt();
+        window.addEventListener("relay:pwa-install-change", syncInstallPrompt);
+        window.addEventListener("relay:pwa-installed", markInstalled);
+        return () => {
+            window.removeEventListener("relay:pwa-install-change", syncInstallPrompt);
+            window.removeEventListener("relay:pwa-installed", markInstalled);
+        };
+    }, []);
 
     useEffect(() => {
         if (sessionPending || loading) return;
@@ -136,6 +174,62 @@ export default function Page() {
         }
     }
 
+    async function toggleNotifications() {
+        setNotificationSaving(true);
+        setNotificationMessage("");
+        try {
+            if (current.notifications && current.pushEnabled) {
+                await updateUser(current.id, { notifications: false });
+                await unsubscribeFromWebPush();
+                setNotificationMessage("Notifications turned off.");
+            } else {
+                const outcome = await subscribeToWebPush();
+                setNotificationPermission(
+                    "Notification" in window ? Notification.permission : "unsupported",
+                );
+                if (outcome.status === "unsupported") {
+                    setNotificationMessage("Push notifications aren’t supported in this browser.");
+                } else if (outcome.status === "denied") {
+                    setNotificationMessage(
+                        "Notifications are blocked by your browser. Change the permission in browser settings, then try again.",
+                    );
+                } else if (outcome.status === "unconfigured") {
+                    setNotificationMessage(
+                        "Browser permission is allowed, but push delivery isn’t configured on this server.",
+                    );
+                } else {
+                    await updateUser(current.id, { notifications: true });
+                    setNotificationMessage("Notifications enabled.");
+                }
+            }
+        } catch {
+            setNotificationMessage("Couldn’t update notifications. Please try again.");
+        } finally {
+            setNotificationSaving(false);
+        }
+    }
+
+    async function installApp() {
+        const prompt = getPwaInstallPrompt();
+        if (!prompt) {
+            setInstallMessage("Use your browser menu to install Relay on this device.");
+            return;
+        }
+
+        try {
+            await prompt.prompt();
+            const choice = await prompt.userChoice;
+            clearPwaInstallPrompt();
+            setInstallMessage(
+                choice.outcome === "accepted"
+                    ? "Relay is being installed."
+                    : "Installation was dismissed.",
+            );
+        } catch {
+            setInstallMessage("Couldn’t start installation. Try your browser menu instead.");
+        }
+    }
+
     async function savePassword(event: FormEvent) {
         event.preventDefault();
         const parsed = updatePasswordSchema.safeParse({
@@ -187,6 +281,18 @@ export default function Page() {
                     </a>
                     <a href="#avatar" className="rounded-xl px-3 py-2 font-semibold hover:bg-lilac">
                         Avatar
+                    </a>
+                    <a
+                        href="#notifications"
+                        className="rounded-xl px-3 py-2 font-semibold hover:bg-lilac"
+                    >
+                        Notifications
+                    </a>
+                    <a
+                        href="#installation"
+                        className="rounded-xl px-3 py-2 font-semibold hover:bg-lilac"
+                    >
+                        Install app
                     </a>
                     <a
                         href="#security"
@@ -273,9 +379,7 @@ export default function Page() {
                         <form onSubmit={saveAvatar}>
                             <div className="grid gap-6 sm:grid-cols-[9rem_1fr] sm:items-center">
                                 <div className="mx-auto grid size-36 place-items-center rounded-3xl bg-gradient-to-br from-lilac to-sand sm:mx-0">
-                                    <span className="rounded-full border-4 border-white">
-                                        <Avatar person={{ ...current, ...form }} size="lg" />
-                                    </span>
+                                    <Avatar person={{ ...current, ...form }} size="lg" />
                                 </div>
                                 <div className="space-y-5">
                                     <div>
@@ -319,9 +423,9 @@ export default function Page() {
                                             })}
                                         </div>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <label className={`${secondary} cursor-pointer`}>
-                                            <Icon name="clip" /> Upload photo
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <label className={`${compactAction} cursor-pointer`}>
+                                            <Icon name="clip" size={15} /> Upload photo
                                             <input
                                                 type="file"
                                                 accept="image/*"
@@ -332,13 +436,13 @@ export default function Page() {
                                         {form.avatarImage && (
                                             <button
                                                 type="button"
-                                                className={secondary}
+                                                className={compactAction}
                                                 onClick={() => {
                                                     setForm({ ...form, avatarImage: "" });
                                                     setAvatarMessage("");
                                                 }}
                                             >
-                                                <Icon name="close" /> Remove photo
+                                                <Icon name="close" size={15} /> Remove photo
                                             </button>
                                         )}
                                     </div>
@@ -358,6 +462,94 @@ export default function Page() {
                                 </button>
                             </div>
                         </form>
+                    </Section>
+
+                    <Section id="notifications" title="Notifications">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-3">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lilac text-violet">
+                                    <Icon name="bell" size={19} />
+                                </span>
+                                <div>
+                                    <p className="text-sm font-semibold">Message notifications</p>
+                                    <p className="mt-1 text-sm text-muted">
+                                        {current.notifications && current.pushEnabled
+                                            ? "Push notifications are enabled on this device."
+                                            : "Get notified about new messages when Relay is in the background."}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted">
+                                        Browser permission:{" "}
+                                        {notificationPermission === "unsupported"
+                                            ? "not supported"
+                                            : notificationPermission === "default"
+                                              ? "not requested"
+                                              : notificationPermission}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                className={compactAction}
+                                type="button"
+                                onClick={toggleNotifications}
+                                disabled={notificationSaving}
+                            >
+                                {notificationSaving
+                                    ? "Saving…"
+                                    : current.notifications && current.pushEnabled
+                                      ? "Turn off"
+                                      : "Enable notifications"}
+                            </button>
+                        </div>
+                        {appleMobile && !appInstalled && !current.webAppInstalled && (
+                            <p className="mt-4 rounded-xl bg-cream p-3 text-sm text-muted">
+                                On iPhone or iPad, add Relay to your Home Screen to receive push
+                                notifications.
+                            </p>
+                        )}
+                        {notificationMessage && (
+                            <p aria-live="polite" className="mt-3 text-sm font-medium text-muted">
+                                {notificationMessage}
+                            </p>
+                        )}
+                    </Section>
+
+                    <Section id="installation" title="Install Relay">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-3">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lilac text-violet">
+                                    <Icon name="download" size={19} />
+                                </span>
+                                <div>
+                                    <p className="text-sm font-semibold">
+                                        {appInstalled || current.webAppInstalled
+                                            ? "Relay is installed"
+                                            : "Use Relay like an app"}
+                                    </p>
+                                    <p className="mt-1 text-sm text-muted">
+                                        {appleMobile
+                                            ? "Add Relay to your Home Screen from your browser’s Share menu."
+                                            : appInstalled || current.webAppInstalled
+                                              ? "Open Relay from your device’s app list or Home Screen."
+                                              : "Install Relay for quick access from your device. You can keep using it in your browser too."}
+                                    </p>
+                                </div>
+                            </div>
+                            {!appleMobile && !appInstalled && !current.webAppInstalled && (
+                                <button
+                                    className={compactAction}
+                                    type="button"
+                                    onClick={installApp}
+                                >
+                                    <Icon name="download" size={15} />
+                                    {installAvailable ? "Install app" : "Install help"}
+                                </button>
+                            )}
+                        </div>
+                        {installMessage && (
+                            <p aria-live="polite" className="mt-3 text-sm font-medium text-muted">
+                                {installMessage}
+                            </p>
+                        )}
                     </Section>
 
                     <Section id="security" title="Security">
